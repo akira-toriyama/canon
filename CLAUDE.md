@@ -23,7 +23,8 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
 - [chord](https://github.com/akira-toriyama/chord) (separate repository), the macOS host bridge,
   reads the Imprint Dongle's vendor HID reports (`&vkey` 0x20, split battery 0x21).
 - Low dependency: Python is stdlib only and runs on macOS's `/usr/bin/python3` (3.9: no `match`, no
-  `X | Y` unions); the rest is shell; no Node or heavy toolchains. Tasks: `furrow list -r canon`.
+  `X | Y` unions); the rest is shell; no Node or heavy toolchains. Tasks: the furrow board in
+  [akira-toriyama/projects](https://github.com/akira-toriyama/projects).
 - [docs/glossary.md](docs/glossary.md) is binding: canonical names only, never a `Don't call it:`
   synonym; a new or renamed term lands in the same PR as the code (devices: Cyboard Imprint,
   Imprint Dongle, Prospector Dongle; never "XIAO" or "Canon Dongle").
@@ -500,7 +501,6 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   and `bash ../.github/scripts/picture-ban-check.sh --install-hook` (the picture ban's pre-commit
   hook, run from the hub's clone beside this one; a worktree shares its clone's hooks; the hook
   fails a commit when that clone has moved, and says how to reinstall).
-- PR bodies end with `SetStatus-task: https://github.com/akira-toriyama/projects/blob/main/.furrow/bodies/<id>.md <lane>`.
 - Public repository on free Actions minutes: PR gates are deterministic checks only (build,
   commit-lint, shellcheck, verify-eiji-sync, verify-vkey-sync, draw-keymap's `fail_on_error`,
   actionlint, zizmor, repo-policy, picture-ban, taplo, the glossary build); never add a workflow
