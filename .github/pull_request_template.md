@@ -32,7 +32,7 @@ https://github.com/akira-toriyama/projects/blob/main/.furrow/bodies/<id>.md and 
 furrow reads this comment too, so no line in it starts with the directive. With <lane>: opening the
 PR nudges the task to in-progress only when <lane> says the PR is the task's work (a `backlog`
 footer on a spin-off PR leaves the task where it is), and the merge applies <lane> (e.g. `done`;
-`furrow board` lists the lanes) unless that would reopen a terminal task; `furrow apply --help` has
+`furrow board` lists the lanes). Neither reopens a terminal task; `furrow apply --help` has
 the rules. Without <lane>: open and merge only annotate the task body. Non-blocking: a bad id or
 lane comments on the PR but never blocks the merge.
 -->
