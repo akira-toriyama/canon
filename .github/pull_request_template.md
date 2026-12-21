@@ -26,11 +26,13 @@ A single-commit PR squash-merges with the commit message as the title — keep t
 <!-- Anything subtle, deferred, or risky — state it explicitly rather than leaving it implicit. -->
 
 <!--
-Task footer, so the furrow task's status follows this PR: a line of its own that starts with the
-directive SetStatus-task:, then the task's body URL
+Task footer, so the furrow task's lane follows this PR: a line of its own that starts with the
+directive SetLane-task:, then the task's body URL
 https://github.com/akira-toriyama/projects/blob/main/.furrow/bodies/<id>.md and an optional <lane>.
 furrow reads this comment too, so no line in it starts with the directive. With <lane>: opening the
-PR nudges a task not yet in a terminal lane to in-progress, and the merge applies <lane> (e.g.
-`done`; `furrow board` lists the lanes). Without <lane>: open and merge only annotate the task body.
-Non-blocking: a bad id or lane comments on the PR but never blocks the merge.
+PR nudges the task to in-progress only when <lane> says the PR is the task's work (a `backlog`
+footer on a spin-off PR leaves the task where it is), and the merge applies <lane> (e.g. `done`;
+`furrow board` lists the lanes). Neither reopens a terminal task; `furrow apply --help` has
+the rules. Without <lane>: open and merge only annotate the task body. Non-blocking: a bad id or
+lane comments on the PR but never blocks the merge.
 -->
