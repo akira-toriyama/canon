@@ -37,10 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     # run-test.sh sets no time limit on the test program.
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [none, arrow, tu-mod, keep-mods]
     # The tag ZMK's own test.yml runs its tests in, not the :stable the
     # firmware builds use.
     container:
@@ -61,49 +57,17 @@ jobs:
       - name: Apply out-of-tree patches (zmk, zephyr)
         run: scripts/zmk-west.sh patch
 
-      - name: Break the keymap
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: |
-          python3 - <<'PY'
-          import os
-          p = "config/behavior_macros.h"
-          s = open(p).read()
-          mods = "(MOD_LGUI|MOD_LSFT|MOD_LCTL|MOD_LALT)"
-          edits = {
-              "none": [],
-              "arrow": [
-                  ("<&name##_ht LAYER KEY>, <&kp KEY>", "<&name##_ht LAYER KEY>, <&name##_ht LAYER KEY>"),
-                  ("keep-mods = <(MOD_LCTL|MOD_LALT)>", "keep-mods = <%s>" % mods),
-                  (" mods = <(MOD_LCTL|MOD_LALT)>", " mods = <%s>" % mods),
-              ],
-              "tu-mod": [
-                  ("<&macro_release &kp MOD>, <&macro_release &mo LAYER>", "<&macro_release &mo LAYER>, <&macro_release &kp MOD>"),
-              ],
-              "keep-mods": [("      keep-mods = <(MOD_LSFT)>; \\\n", "")],
-          }
-          for old, new in edits[os.environ["VARIANT"]]:
-              assert s.count(old) == 1, (old, s.count(old))
-              s = s.replace(old, new)
-          open(p, "w").write(s)
-          PY
-          git diff -- config
-
       # run-test.sh names the test by what follows /tests/ in its path.
       - name: Run the keymap test
         run: |
           west zephyr-export
           ZMK_SRC_DIR=zmk/app zmk/app/run-test.sh tests/keymap
 
-      - name: Time the run alone
-        if: ${{ !cancelled() }}
-        run: time zmk/app/build/tests/keymap/zephyr/zmk.exe > /dev/null
-
       # build.log, keycode_events.log (a new snapshot, when the change is
       # intended) and keycode_events_full.log (every log line of the run).
       - name: Upload the logs
-        if: ${{ !cancelled() }}
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: keymap-test-logs-${{ matrix.variant }}
+          name: keymap-test-logs
           path: zmk/app/build/tests/keymap/*.log
