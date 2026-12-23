@@ -1,0 +1,48 @@
+name: Tools
+
+# The unit tests of scripts/ (dongle.py and the files behind its commands):
+# standard library and git only, nothing to install, and no device: sockets
+# and a pseudo-terminal stand for the ports. On the macOS runner with
+# /usr/bin/python3, the scripts' floor (3.9, what the daily runs on the Mac
+# use), and on the Ubuntu runner with its python3. timeout-minutes: some tests
+# read a port to a deadline, so a regression could wait forever.
+on:
+  # push only on main: a PR branch is checked once, through pull_request.
+  push:
+    branches: [main]
+    paths:
+      - "scripts/*.py"
+      - ".github/workflows/tools-test.yml"
+  pull_request:
+    paths:
+      - "scripts/*.py"
+      - ".github/workflows/tools-test.yml"
+  workflow_dispatch:
+
+# Explicit, or the fleet zizmor gate fails on the default token permissions
+# (excessive-permissions).
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: python3
+          - os: macos-latest
+            python: /usr/bin/python3
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Test-only, never pushes — drop the persisted checkout token. t-yaxa
+          persist-credentials: false
+      - name: Run the tests
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: |
+          "$PYTHON" --version
+          "$PYTHON" -m unittest discover -v -s scripts
