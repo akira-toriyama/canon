@@ -31,7 +31,7 @@ class PayloadTest(unittest.TestCase):
 
     def test_a_cut_short_image_is_refused(self):
         whole = uf2(b"a", b"b", b"c")
-        for cut in (whole[:1024], whole[512:]):
+        for cut in (whole[:1024], whole[512:], whole[:512] * 3):
             with self.assertRaisesRegex(Failure, "incomplete UF2") as caught:
                 uf2_image.uf2_payload(cut)
             self.assertEqual(caught.exception.status, 2)

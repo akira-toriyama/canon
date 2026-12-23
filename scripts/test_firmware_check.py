@@ -137,6 +137,7 @@ class CheckTest(unittest.TestCase):
                 status, row = self.row(self.stamped(commit, "imprint_left", "-logging"))
                 self.assertEqual((status, row["status"], row["inputs"], row["variant"], row["stamp"]),
                                  (1, "debug", inputs, "-logging", self.digest(commit, "imprint_left") + "-logging"))
+                self.assertIn("  inputs=%s  " % inputs, self.check(self.stamped(commit, "imprint_left", "-logging"))[1])
 
     def test_unstamped(self):
         for product, manufacturer, target, note in (
@@ -157,6 +158,10 @@ class CheckTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(dongle.main(["check", "--repo", self.repo, "--ref", "nosuch"]), 3)
         self.assertIn("(is nosuch fetched?)", err.getvalue())
+        with mock.patch.object(stamp, "digest", side_effect=stamp.Failure("no clone")), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.check(self.device("", "ZMK Project (canon prospector 000000000000)")), (3, ""))
+        self.assertIn("no clone", err.getvalue())
 
 
 if __name__ == "__main__":
