@@ -1,0 +1,73 @@
+name: Keymap test
+
+# Presses the real config/imprint.keymap on ZMK's native_sim mock board and
+# compares what comes out with tests/keymap/keycode_events.snapshot, through
+# ZMK's own app/run-test.sh. The Build workflow sees only that the keymap
+# compiles. Not a required check: the paths filter skips a pull request that
+# touches none of the files, and a required check would stay pending there.
+on:
+  # push only on main: a PR branch is tested once, through pull_request.
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "patches/**"
+      - "tests/keymap/**"
+      - "scripts/zmk-west.sh"
+      - ".github/workflows/keymap-test.yml"
+  pull_request:
+    paths:
+      - "config/**"
+      - "patches/**"
+      - "tests/keymap/**"
+      - "scripts/zmk-west.sh"
+      - ".github/workflows/keymap-test.yml"
+  workflow_dispatch:
+  # Weekly like build.yml, for the same reason: ZMK is followed at main.
+  schedule:
+    - cron: "30 3 * * 1"
+
+# Explicit, or the fleet zizmor gate fails on the default token permissions
+# (excessive-permissions).
+permissions:
+  contents: read
+
+jobs:
+  keymap:
+    runs-on: ubuntu-latest
+    # run-test.sh sets no time limit on the test program.
+    timeout-minutes: 15
+    # The tag ZMK's own test.yml runs its tests in, not the :stable the
+    # firmware builds use.
+    container:
+      image: zmkfirmware/zmk-build-arm:4.1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Test-only, never pushes — drop the persisted checkout token. t-yaxa
+          persist-credentials: false
+
+      - name: West init + update (ZMK @ main)
+        run: scripts/zmk-west.sh update --fetch-opt=--filter=tree:0
+
+      # The keymap's &vkey is a behavior that a patch adds.
+      - name: Apply out-of-tree patches (zmk, zephyr)
+        run: scripts/zmk-west.sh patch
+
+      # run-test.sh names the test by what follows /tests/ in its path.
+      - name: Run the keymap test
+        run: |
+          west zephyr-export
+          ZMK_SRC_DIR=zmk/app zmk/app/run-test.sh tests/keymap
+
+      # build.log, keycode_events.log (a new snapshot, when the change is
+      # intended) and keycode_events_full.log (every log line of the run).
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: keymap-test-logs
+          path: zmk/app/build/tests/keymap/*.log
