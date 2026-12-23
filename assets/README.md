@@ -20,14 +20,12 @@ Usage and rules:
 - `./scripts/build-zmk.sh prospector --sprite <collection>/<number>.gif` builds
   `firmware/prospector-sprite.uf2`. Give `--sprite` one file. zmk-vfx-beacon's README
   lists which GIFs work.
-- The name above the HP bar comes from `sprite-name.py <gif>` (its header), by
-  the rule the sprite sender runs by. For a `<number>.gif`, it is the name
-  dictionary's katakana name of that number when it is 15 bytes of UTF-8 at most
-  and all in the katakana font, composed, else its English name, whole (a
-  gender sign at its end folded to a space and `F` or `M`, a typographic
-  apostrophe to `'`, nothing else: zmk-vfx-beacon's `fold_english`). The name
-  dictionary is the species names CSV of the config that `--sender-config` gives,
-  else `$SPRITE_SENDER_CONFIG`, which dotfiles sets.
+- The name above the HP bar comes from `sprite-name.py` (its header). For a
+  `<number>.gif`, it is the name dictionary's name of that number, by the rule
+  the sprite sender runs by: `tools/name_dictionary.py` of the zmk-vfx-beacon
+  tree that the run builds, the pin's or `--module`'s. The name dictionary is the
+  species names CSV of the config that `--sender-config` gives, else
+  `$SPRITE_SENDER_CONFIG`, which dotfiles sets.
 - Otherwise the name is the file name with the extension dropped, spaces and tabs
   trimmed at both ends, the first letter upper-cased (`my sprite.gif` shows
   `My sprite`), cut to 15 bytes and trimmed again: printable ASCII only, no double

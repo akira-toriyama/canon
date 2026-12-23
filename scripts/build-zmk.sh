@@ -31,7 +31,8 @@
 #   --sprite <gif>    zmk-vfx-beacon's animated sprite (CONFIG_BEACON_SPRITE_GIF) in
 #                     the prospector target only, named above the HP bar after
 #                     the sprite sender's name dictionary, else the GIF's file
-#                     name (assets/sprite-name.py). Sprite GIFs are
+#                     name (assets/sprite-name.py), by the name rule of the
+#                     zmk-vfx-beacon tree the run builds. Sprite GIFs are
 #                     personal files kept off the repository (assets/README.md):
 #                     never committed, never in CI or a release, and this script
 #                     prints neither the GIF's path nor the name.
@@ -92,7 +93,6 @@ FORCE_UPDATE=0
 LOGGING=0
 RESET=0
 SPRITE=""
-SPRITE_NAME=""
 SENDER_CONFIG=""
 MODULE_DIRS=()
 MODULE_NAMES=()
@@ -169,9 +169,6 @@ if [ -n "$SPRITE" ]; then
   SENDER_CONFIG="${SENDER_CONFIG:-${SPRITE_SENDER_CONFIG:-}}"
   if [ -n "$SENDER_CONFIG" ]; then
     case "$SENDER_CONFIG" in /*) ;; *) SENDER_CONFIG="$CALLER_DIR/$SENDER_CONFIG" ;; esac
-    SPRITE_NAME="$(python3 "$REPO/assets/sprite-name.py" --sender-config "$SENDER_CONFIG" "$SPRITE")"
-  else
-    SPRITE_NAME="$(python3 "$REPO/assets/sprite-name.py" "$SPRITE")"
   fi
 fi
 # The own modules config/west.yml pins (name, west path, commit): every build
@@ -357,17 +354,14 @@ rsync -a --delete "$REPO/config" "$REPO/patches" "$REPO/scripts" "$REPO/build.ya
 rm -rf "$CFG/.sprite" "$CFG/.kconfig" "$CFG/.modules"
 
 # The container sees only the workspace, so the GIF is copied in under a fixed
-# name. Its path and the sprite name reach the build in a Kconfig fragment
-# (EXTRA_CONF_FILE), never as -DCONFIG_...: west prints the whole cmake
-# command line when the configure step fails, and the name names the subject.
-# Kconfig strings keep their quotes.
+# name. Its path and the sprite name (added below, after the pin step) reach the
+# build in a Kconfig fragment (EXTRA_CONF_FILE), never as -DCONFIG_...: west
+# prints the whole cmake command line when the configure step fails, and the
+# name names the subject. Kconfig strings keep their quotes.
 if [ -n "$SPRITE" ]; then
   mkdir -p "$CFG/.sprite"
   cp "$SPRITE" "$CFG/.sprite/sprite.gif" 2>/dev/null || die 1 "--sprite: cannot copy the GIF into the workspace"
-  {
-    echo 'CONFIG_BEACON_SPRITE_GIF="/workspace/.sprite/sprite.gif"'
-    echo "CONFIG_BEACON_SPRITE_NAME=\"$SPRITE_NAME\""
-  } >"$CFG/.sprite/sprite.conf"
+  echo 'CONFIG_BEACON_SPRITE_GIF="/workspace/.sprite/sprite.gif"' >"$CFG/.sprite/sprite.conf"
 fi
 if [ "$LOGGING" -eq 1 ]; then
   mkdir -p "$CFG/.kconfig"
@@ -406,11 +400,8 @@ done
 if [ "$LOGGING" -eq 1 ]; then echo " logging     : ${LOGGING_CONF[*]}"; fi
 if [ "$RESET" -eq 1 ]; then echo " reset       : CONFIG_ZMK_SETTINGS_RESET_ON_START=y"; fi
 if [ -n "$SPRITE" ]; then
-  # The name's alphabet, never its length: matched against the public list of
-  # names, a rare length names the subject (assets/sprite-name.py). The
-  # alphabet and the sizes still tell something of the GIF (CLAUDE.md, Privacy).
-  if printf '%s' "$SPRITE_NAME" | LC_ALL=C grep -q '[^ -~]'; then name_kind="a katakana name"; else name_kind="an ASCII name"; fi
-  echo " sprite      : a $(wc -c <"$SPRITE" | tr -d ' ') byte GIF, $name_kind (prospector only; neither printed)"
+  # The size still tells something of the GIF (CLAUDE.md, Privacy).
+  echo " sprite      : a $(wc -c <"$SPRITE" | tr -d ' ') byte GIF (prospector only; neither its path nor its name is printed)"
 fi
 if [ ${#KCONFIG[@]} -gt 0 ]; then echo " kconfig     : ${KCONFIG[*]}"; fi
 echo " targets     :"
@@ -430,6 +421,18 @@ if [ "$NEED_UPDATE" -eq 1 ]; then in_container update; fi
 # Also a module a --module stands in for: the build takes the copy, but the
 # stamp takes the pin's tree id from the clone, which a fresh pin lacks.
 if [ ${#OWN_NAMES[@]} -gt 0 ]; then in_container pin "${OWN_NAMES[@]}"; fi
+# After the pin step, which clones zmk-vfx-beacon or moves it to the pin: the
+# name rule is that of the tree the build reads. The script says on stderr which
+# alphabet the name is in (CLAUDE.md, Privacy).
+if [ -n "$SPRITE" ]; then
+  if [ -n "$(module_index zmk-vfx-beacon)" ]; then
+    beacon="$CFG/.modules/zmk-vfx-beacon"
+  else
+    beacon="$CFG/${OWN_PATHS[$(own_index zmk-vfx-beacon)]}"
+  fi
+  sprite_name="$(python3 "$REPO/assets/sprite-name.py" --tools "$beacon/tools" ${SENDER_CONFIG:+--sender-config "$SENDER_CONFIG"} "$SPRITE")"
+  echo "CONFIG_BEACON_SPRITE_NAME=\"$sprite_name\"" >>"$CFG/.sprite/sprite.conf"
+fi
 in_container patch
 for row in "${TARGETS[@]}"; do
   plan "$row"
