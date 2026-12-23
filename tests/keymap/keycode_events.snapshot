@@ -1,0 +1,181 @@
+key 13 down
+pressed: keycode 0x04 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+key 13 up
+released: keycode 0x04 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+unmask mods: Modifiers set to 0x00
+key 52 down
+pressed: keycode 0xE1 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x02
+reg implicit: Modifiers set to 0x02
+key 13 down
+mask mods: Modifiers set to 0x02
+pressed: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x02
+released: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x02
+pressed: keycode 0x04 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x02
+key 13 up
+released: keycode 0x04 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x02
+unmask mods: Modifiers set to 0x02
+key 52 up
+released: keycode 0xE1 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+key 41 down
+layer_changed: layer 5 state 1 locked 0
+key 41 up
+pressed: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+released: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+layer_changed: layer 5 state 0 locked 0
+unmask mods: Modifiers set to 0x00
+key 57 down
+pressed: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x01
+reg implicit: Modifiers set to 0x01
+key 41 down
+mask mods: Modifiers set to 0x01
+pressed: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x01
+key 57 up
+released: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+key 41 up
+released: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+unmask mods: Modifiers set to 0x00
+key 56 down
+pressed: keycode 0xE2 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x04
+reg implicit: Modifiers set to 0x04
+key 41 down
+mask mods: Modifiers set to 0x04
+pressed: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x04
+key 56 up
+released: keycode 0xE2 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+key 41 up
+released: keycode 0x50 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+unmask mods: Modifiers set to 0x00
+key 41 down
+layer_changed: layer 5 state 1 locked 0
+key 42 down
+pressed: keycode 0x4A implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+key 42 up
+released: keycode 0x4A implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 41 up
+layer_changed: layer 5 state 0 locked 0
+unmask mods: Modifiers set to 0x00
+key 40 down
+layer_changed: layer 1 state 1 locked 0
+key 19 down
+pressed: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+released: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+pressed: keycode 0x21 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+key 19 up
+released: keycode 0x21 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 40 up
+layer_changed: layer 1 state 0 locked 0
+key 39 down
+layer_changed: layer 2 state 1 locked 0
+key 32 down
+pressed: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+released: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+pressed: keycode 0x35 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+key 32 up
+released: keycode 0x35 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 39 up
+layer_changed: layer 2 state 0 locked 0
+key 38 down
+layer_changed: layer 3 state 1 locked 0
+key 30 down
+pressed: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+released: keycode 0x91 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+pressed: keycode 0x35 implicit_mods 0x02 explicit_mods 0x00
+reg implicit: Modifiers set to 0x02
+key 30 up
+released: keycode 0x35 implicit_mods 0x02 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 38 up
+layer_changed: layer 3 state 0 locked 0
+key 52 down
+key 53 down
+key 52 up
+pressed: keycode 0x90 implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+key 53 up
+released: keycode 0x90 implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 52 down
+key 53 down
+pressed: keycode 0xE3 implicit_mods 0x00 explicit_mods 0x02
+reg explicit: Modifiers set to 0x08
+reg explicit: Modifiers set to 0x0A
+reg implicit: Modifiers set to 0x0A
+key 52 up
+released: keycode 0xE3 implicit_mods 0x00 explicit_mods 0x02
+unreg explicit: Modifiers set to 0x02
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+key 53 up
+key 57 down
+pressed: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x01
+reg implicit: Modifiers set to 0x01
+key 57 up
+released: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+pressed: keycode 0x2C implicit_mods 0x00 explicit_mods 0x00
+reg implicit: Modifiers set to 0x00
+released: keycode 0x2C implicit_mods 0x00 explicit_mods 0x00
+unreg implicit: Modifiers set to 0x00
+key 57 down
+pressed: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x01
+reg implicit: Modifiers set to 0x01
+key 57 up
+released: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+key 22 down
+position 22 vkey id 1
+key 22 up
+position 22 vkey release
+key 46 down
+layer_changed: layer 9 state 1 locked 0
+pressed: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+reg explicit: Modifiers set to 0x01
+reg implicit: Modifiers set to 0x01
+key 1 down
+position 1 vkey id 16
+mask mods: Modifiers set to 0x00
+key 1 up
+position 1 vkey release
+key 46 up
+released: keycode 0xE0 implicit_mods 0x00 explicit_mods 0x00
+unreg explicit: Modifiers set to 0x00
+unreg implicit: Modifiers set to 0x00
+layer_changed: layer 9 state 0 locked 0
+unmask mods: Modifiers set to 0x00
