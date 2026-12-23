@@ -110,10 +110,9 @@ def from_dictionary(gif, config_path, rule):
         if isinstance(e.__context__, OSError):
             return None, "cannot read the name dictionary"
         return None, "the name dictionary is not the CSV the sender reads"
-    name = rule.sprite_name(names.get(int(match.group(1)), {}))
-    if name is None or not kconfig_takes(name):
-        return None, None
-    return name, None
+    species = names.get(int(match.group(1)), {})
+    # Filtered before the rule picks: a Japanese name that Kconfig refuses must leave the English one.
+    return rule.sprite_name({language: name for language, name in species.items() if kconfig_takes(name)}), None
 
 
 def main(argv):
