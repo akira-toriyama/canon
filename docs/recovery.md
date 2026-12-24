@@ -321,3 +321,5 @@ Learned in that bring-up:
 - Halves that ran Cyboard's or factory firmware keep bonds in their settings;
   the sequence that worked erased them with `settings_reset.uf2` first (not
   isolated as the cause).
+
+A throwaway line: this pull request measures the build of a documents-only change.
