@@ -77,8 +77,9 @@
 # stay between runs; each run syncs config/, patches/, scripts/ and build.yaml
 # into it and clears the per-run inputs .sprite/, .kconfig/ and .modules/.
 # west update runs on the first build, when zmk/app is missing, after one that
-# did not finish (it leaves cfgrepo/.west-update-started), or with --update. Every build first checks out each own module (the projects
-# `stamp.py pins` lists from config/west.yml) at its pin, those projects only,
+# did not finish (it leaves cfgrepo/.west-update-started), or with --update.
+# Every build first checks out each own module (the projects `stamp.py pins`
+# lists from config/west.yml) at its pin, those projects only,
 # so a pin bump needs no --update; one a --module replaces too, since the
 # stamp takes the pin's tree id from that clone. The steps inside the
 # container are scripts/zmk-west.sh, which CI runs too.
