@@ -6,9 +6,10 @@ name: Build
 # `build / Build (<board>, <shield>)` in the main ruleset; keep it.
 
 on:
-  # push only on main: a PR branch builds once, through pull_request.
-  push:
-    branches: [main]
+  # No push trigger: release.yml builds every push to main, and a run here
+  # would build the same commit a second time. A pull request that changes no
+  # file the build reads runs the jobs without building
+  # (scripts/build-scope.sh); the manual and the weekly run always build.
   pull_request:
   workflow_dispatch:
   # ZMK is followed at main: the weekly run catches an upstream break while

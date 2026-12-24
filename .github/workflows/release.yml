@@ -8,7 +8,8 @@ name: Release
 #
 # The firmware comes from the same reusable build as CI
 # (.github/workflows/zmk-build.yml): a second build definition here drifted
-# from it once and broke only the release.
+# from it once and broke only the release. It is main's only build, since
+# build.yml has no push trigger.
 on:
   push:
     branches: [main]
@@ -19,6 +20,9 @@ on:
         type: boolean
         default: false
 
+# One run at a time, and GitHub keeps only the newest of the runs that wait:
+# of pushes in a row, those between the running one and the last are
+# cancelled and their commits are never built. The last push always is.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -33,6 +37,8 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-latest
+    # Under a minute of work; the default limit is six hours.
+    timeout-minutes: 10
     # glyph release upserts the draft (a dry run writes nothing).
     permissions:
       contents: write
@@ -98,14 +104,19 @@ jobs:
           name: release-notes
           path: RELEASE_NOTES.md
 
+  # Every push to main, whatever the verdict and whatever the push changed
+  # (build-scope.sh skips for a pull request only): the draft's images are
+  # always those of the push that wrote it, a commit that moves no version is
+  # built too, and a run on main is what saves the cache that pull requests
+  # read.
   build:
-    needs: version
-    if: needs.version.outputs.release == 'true'
     uses: $/.github/workflows/zmk-build.yml
 
   draft:
     needs: [version, build]
     if: needs.version.outputs.release == 'true'
+    # Seconds of work; the default limit is six hours.
+    timeout-minutes: 10
     # Release assets only: the draft itself (create, update, stale deletion,
     # target) is glyph's, in the version job.
     permissions:
