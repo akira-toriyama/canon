@@ -63,11 +63,13 @@
 
 import argparse
 import collections
+import fcntl
 import hashlib
 import os
 import re
 import subprocess
 import sys
+import time
 
 TOP = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 
@@ -391,10 +393,15 @@ class PinTrees:
     the clone beside that path which has the commit gives the same tree id
     and the commit's digest stays what the device carries. Nothing is
     fetched for such a pin: the url names the old repository, and a fetch
-    into a clone beside it could pull one module's commits into another's."""
+    into a clone beside it could pull one module's commits into another's.
+    A fetch takes build-zmk.sh's lock on the workspace, .lock beside the
+    topdir: two fetches into one clone at a time fail, and so may a build's
+    west update beside one. locked: the caller runs under that lock already
+    (the build container, which does not see it)."""
 
-    def __init__(self, topdir):
+    def __init__(self, topdir, locked=False):
         self.topdir = topdir
+        self.locked = locked
         self.cache = {}
 
     def tree(self, pin):
@@ -409,16 +416,48 @@ class PinTrees:
                               % (pin.name, git_dir, pin.revision[:12]))
             self.cache[key] = tree
             return tree
-        for attempt in (0, 1):
-            try:
-                tree = git(git_dir, "rev-parse", "--verify", "-q", pin.revision + "^{tree}").decode().strip()
-                self.cache[key] = tree
-                return tree
-            except Failure:
-                if attempt:
-                    raise
+        if not self.has(git_dir, pin):
+            if self.locked:
                 git(git_dir, "fetch", "-q", pin.url, pin.revision)
-        raise AssertionError
+            else:
+                self.fetch_alone(git_dir, pin)
+        tree = git(git_dir, "rev-parse", "--verify", "-q", pin.revision + "^{tree}").decode().strip()
+        self.cache[key] = tree
+        return tree
+
+    @staticmethod
+    def has(git_dir, pin):
+        try:
+            git(git_dir, "rev-parse", "--verify", "-q", pin.revision + "^{tree}")
+            return True
+        except Failure:
+            return False
+
+    def fetch_alone(self, git_dir, pin):
+        """Fetch the pin under the workspace's lock. The holder may bring the
+        commit itself (a build of that pin, another fetch), so the wait ends
+        with whichever comes first."""
+        path = os.path.join(os.path.dirname(os.path.abspath(self.topdir)), ".lock")
+        try:
+            with open(path, "a") as lock:
+                waiting = False
+                while True:
+                    try:
+                        # flock, not fcntl.lockf: what lockf(1) and flock(1) take.
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        if not waiting:
+                            print("stamp.py: waiting to fetch %s %s: a build-zmk.sh or another stamp.py uses %s"
+                                  % (pin.name, pin.revision[:12], os.path.dirname(path)), file=sys.stderr)
+                            waiting = True
+                    time.sleep(0.5)
+                    if self.has(git_dir, pin):
+                        return
+                if not self.has(git_dir, pin):
+                    git(git_dir, "fetch", "-q", pin.url, pin.revision)
+        except OSError as e:
+            raise Failure("cannot lock %s: %s" % (path, e))
 
     def renamed(self, pin):
         """The pin's tree id from a clone beside its missing path that has
@@ -476,7 +515,7 @@ def workspace_topdir():
 def cmd_stamp(args):
     src = TreeSource(TOP)
     require_pinned(own_pins(src))
-    trees = PinTrees(TOP)
+    trees = PinTrees(TOP, locked=True)
     print(stamp_string(args.shield, digest(src, args.board, args.shield, trees), variant_of(args.suffix)))
     return 0
 
@@ -484,7 +523,7 @@ def cmd_stamp(args):
 def cmd_verify(args):
     src = TreeSource(TOP)
     require_pinned(own_pins(src))
-    trees = PinTrees(TOP)
+    trees = PinTrees(TOP, locked=True)
     expected = stamp_string(args.shield, digest(src, args.board, args.shield, trees), variant_of(args.suffix))
     table = inputs(src, args.board, args.shield)
     build = os.path.realpath(args.build_dir)
