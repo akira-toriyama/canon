@@ -195,14 +195,21 @@ jobs:
           base="$(git rev-parse HEAD^1)"
           manifest=same
           git diff --quiet "$base" HEAD -- config/west.yml || manifest=changed
-          west list -f '{name} {sha}' > "$work/projects.head"
+          # Not `west list -f {sha}`, which stops at the manifest: that one is
+          # config/ here and no clone.
+          projects() {
+            west list -f '{name} {path}' | while read -r name path; do
+              if [ "$name" != manifest ]; then echo "$name $(git -C "$path" rev-parse HEAD)"; fi
+            done
+          }
+          projects > "$work/projects.head"
           # The pull request's patches come off with its own files still here.
           for tree in zmk zephyr; do
             git -C "$tree" reset --quiet --hard
             git -C "$tree" clean --quiet -fd
           done
           git checkout --quiet --detach "$base"
-          if ! scripts/zmk-west.sh pairs | grep -qxF "$BOARD"$'\t'"$SHIELD"; then
+          if ! scripts/zmk-west.sh pairs | grep -xF "$BOARD"$'\t'"$SHIELD" > /dev/null; then
             echo "**$SHIELD**: a new target, $BASE_REF has none to compare with" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -214,7 +221,7 @@ jobs:
           scripts/zmk-west.sh patch
           scripts/zmk-west.sh build "$BOARD" "$SHIELD" ""
           python3 "$work/image_diff.py" "$SHIELD" "$BASE_REF (${base:0:7})" "build/$SHIELD" "$work/head" | tee -a "$GITHUB_STEP_SUMMARY"
-          west list -f '{name} {sha}' > "$work/projects.base"
+          projects > "$work/projects.base"
           if ! diff "$work/projects.base" "$work/projects.head" > "$work/projects.diff"; then
             { echo "west projects, \`<\` $BASE_REF and \`>\` this pull request:"; echo '```'; grep '^[<>]' "$work/projects.diff"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
