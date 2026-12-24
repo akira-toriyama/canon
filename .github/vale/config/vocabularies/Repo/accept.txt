@@ -1,0 +1,25 @@
+# Words this repository uses that Vale does not know, one per line.
+ascii
+BLESend
+descoped
+dts
+eiji
+IOHIDFamily
+LAlt
+LCtrl
+lsof
+mcu
+NKRO
+pcb
+pgrep
+pokemon
+QMK
+reflashes
+replugging
+replugs
+romaji
+spk
+unbonded
+unpairs
+vkeys
+zsh

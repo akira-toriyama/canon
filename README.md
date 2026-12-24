@@ -47,7 +47,7 @@ docs/           commit convention, glossary, pairing recovery
 
 Per ZMK/upstream constraints, `config/` and `build.yaml` must remain at the
 repo root (do not move). Every board/shield comes from a module (no local
-shields: imprint_dongle is upstreamed to Cyboard, and the Prospector Dongle's
+shields: `imprint_dongle` is upstreamed to Cyboard, and the Prospector Dongle's
 shield lives in [zmk-vfx-beacon](https://github.com/akira-toriyama/zmk-vfx-beacon)). See [CLAUDE.md](CLAUDE.md).
 
 The halves' key LEDs light only while USB powers the half and it is in use
@@ -56,17 +56,17 @@ so on battery they cost nothing: the own module
 [zmk-vfx-lantern](https://github.com/akira-toriyama/zmk-vfx-lantern), pinned by commit
 in `config/west.yml` like zmk-vfx-beacon, drives their LED rail (its README says
 how; on hardware 2026-10-19). Lit, the keys stay black until you type: each
-key press draws the effect of the day, a thin ring, a disc, a stain, a ring
-crossing both halves, beams along the key's row and column, water, waves
-in the palette's first and last colours, a dart, a bar running from the
-key to the far half through the palette's colours, or a heatmap, the keys
-you type most and the keys around them glowing, the hotter the brighter and
-the nearer the palette's first colour, and cooling when you stop (the
-glossary: effect);
-the layer keys instead light, while you hold a layer other than the four
+key press draws the effect of the day. The effect is a thin ring, a disc, a
+stain, a ring crossing both halves, beams along the key's row and column, water
+(waves in the palette's first and last colours), a dart (a bar running from the
+key to the far half through the palette's colours), or a heatmap. With the
+heatmap, the keys you type most and the keys around them glow, the hotter the
+brighter and the nearer the palette's first colour, and cool when you stop (the
+glossary: effect).
+The layer keys instead light, while you hold a layer other than the four
 arrow layers, the keys it gives a meaning of its own, in the layer's colour,
-and nothing for a key press (the glossary: layer keys),
-and a cable plugged in plays an intro, the ten-second star waves in red, blue
+and nothing for a key press (the glossary: layer keys).
+A cable plugged in plays an intro, the ten-second star waves in red, blue
 and green until `python3 scripts/dongle.py intro bands` picks the palette's
 bands for a second instead (the glossary: intro).
 `python3 scripts/dongle.py effect <name>` (`thin-ring`, `disc`, `stain`,
@@ -143,10 +143,10 @@ wipe NVS (every BLE bond and setting, on all three devices) first, build
 The Imprint Dongle (images from 2026-09-27 on) and both halves (images after
 #263 of 2026-10-19, which carry `config/cdc_acm_port.dtsi`; `flash-dongle.sh`
 refuses an older halves image) also enter the bootloader when their CDC port is
-opened at 1200 baud, the Prospector Dongle's mechanism, so `flash-dongle.sh` needs no
+opened at 1200 baud, the Prospector Dongle's mechanism. So `flash-dongle.sh` needs no
 double-tap except the first time, coming from an image without that entry;
 `flash-watch.sh` / `flash-reset.sh` and a failed `flash-dongle.sh` run take it
-by double-tap (by hand: [docs/recovery.md](docs/recovery.md)); after a run whose
+by double-tap (by hand: [docs/recovery.md](docs/recovery.md)). After a run whose
 bootloader volume never served, `flash-dongle.sh` refuses the Imprint Dongle and
 the halves until a run ends in `DONE` (the Prospector Dongle first) or the Mac
 reboots (its header). Claude Code
@@ -163,13 +163,13 @@ powers it. Never open any of their ports at 1200 baud while `flash-watch.sh` /
 Flashing `prospector.uf2` onto a
 [Prospector](https://shop.beekeeb.com/products/pre-soldered-prospector-zmk-dongle)
 (XIAO nRF52840 + 1.69" LCD) turns it into a display of both halves' battery
-levels, received from the Imprint Dongle's BLE status advertisement: one HP bar
-showing their mean (or the one half that has a reading), yellow under 50 % and
-red under 20 %, under a sprite that the Mac swaps over BLE: zmk-vfx-beacon's
+levels, received from the Imprint Dongle's BLE status advertisement. One HP bar
+shows their mean (or the one half that has a reading), yellow under 50 % and
+red under 20 %, under a sprite that the Mac swaps over BLE. zmk-vfx-beacon's
 sprite sender sends the next GIF of the collection once
 a day (zmk-vfx-beacon's README, "The sprite sender"; a LaunchAgent in dotfiles;
-on hardware 2026-10-13), its back view while a modifier is held on the
-keyboard. It listens
+on hardware 2026-10-13). The sprite shows its back view while a modifier is held
+on the keyboard. It listens
 passively for the keyboard, advertises connectably as `Prospector Dongle` for
 the sprite (zmk-vfx-beacon's README, "Swapping the sprite over BLE"; on hardware
 2026-10-12) and never pairs. It appears on the Mac only as
