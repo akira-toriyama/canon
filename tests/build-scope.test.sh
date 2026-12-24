@@ -51,7 +51,7 @@ g config user.name test
 g config user.email test@example.invalid
 for f in build.yaml config/west.yml config/imprint.keymap config/imprint.conf \
   patches/zmk/vkey-report.patch patches/zmk/README.md \
-  scripts/zmk-west.sh scripts/stamp.py scripts/build-scope.sh \
+  scripts/zmk-west.sh scripts/stamp.py scripts/image_diff.py scripts/build-scope.sh \
   scripts/build-zmk.sh scripts/dongle.py scripts/flash-dongle.sh \
   scripts/gen-vkey-aliases.py scripts/test_serial_log.py \
   .github/workflows/build.yml .github/workflows/zmk-build.yml \
@@ -150,6 +150,7 @@ pr "the rule itself builds" true "scripts/build-scope.sh $reads" scripts/build-s
 pr "the rule's table test skips" false "$none" tests/build-scope.test.sh
 pr "zmk-west.sh builds" true "scripts/zmk-west.sh $reads" scripts/zmk-west.sh
 pr "stamp.py builds" true "scripts/stamp.py $reads" scripts/stamp.py
+pr "image_diff.py builds" true "scripts/image_diff.py $reads" scripts/image_diff.py
 pr "the scripts that run on the Mac skip" false "$none" scripts/build-zmk.sh scripts/dongle.py \
   scripts/flash-dongle.sh scripts/gen-vkey-aliases.py scripts/test_serial_log.py
 pr "a new unit test and a new flash script skip" false "$none" scripts/test_new.py scripts/flash-new.sh

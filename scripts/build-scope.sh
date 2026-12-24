@@ -49,6 +49,7 @@ unread() {
     # scripts and workflows, and this rule.
     build.yaml | config/* | patches/*/*.patch) return 1 ;;
     scripts/zmk-west.sh | scripts/stamp.py | scripts/build-scope.sh) return 1 ;;
+    scripts/image_diff.py) return 1 ;;
     .github/workflows/build.yml | .github/workflows/zmk-build.yml) return 1 ;;
 
     # Documents, the READMEs beside the patches among them.
