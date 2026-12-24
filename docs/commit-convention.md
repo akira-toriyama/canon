@@ -17,3 +17,5 @@ copy in
 [`akira-toriyama/.github`](https://github.com/akira-toriyama/.github/blob/main/fleet/commit-convention.md);
 edit that copy, not this one — the fleet-sync workflow overwrites this file
 on its next run.
+
+<!-- throwaway: measures a changed base -->
