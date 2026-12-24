@@ -246,12 +246,12 @@ transfer that fails leaves the embedded sprite, or none, until the next one.
 ### sprite name
 The text above the [[HP bar]], centred, carried by the [[sprite pack]] playing:
 15 bytes of UTF-8 at most, all printable ASCII (unscii 16) or all katakana
-(the [[katakana font]]): the [[name dictionary]]'s katakana name of the GIF's
-number when the HP bar can show it (the user's rule, t-rq9h), else its English
-one, whole, else the number, chosen so by the [[sprite sender]] for the pack it
-writes into the [[sprite room]], and by
-[`assets/sprite-name.py`](../assets/sprite-name.py) for a local sprite
-build, where a GIF of another name gives its file name with the extension
+(the [[katakana font]]). It is the [[name dictionary]]'s katakana name of the
+GIF's number when the HP bar can show it (the user's rule, t-rq9h), else its
+English one, whole, else the number. The [[sprite sender]] chooses it so for the
+pack it writes into the [[sprite room]], and
+[`assets/sprite-name.py`](../assets/sprite-name.py) for a local sprite build.
+There a GIF of another name gives its file name with the extension
 dropped, trimmed, the first letter upper-cased and cut to 15 bytes, and
 `build-zmk.sh --sprite` passes the name to zmk-vfx-beacon as
 [`CONFIG_BEACON_SPRITE_NAME`](https://github.com/akira-toriyama/zmk-vfx-beacon/blob/main/Kconfig).
@@ -303,25 +303,33 @@ each pin's tree id, every build checks each clone out at its pin, and
 The own ZMK module
 ([akira-toriyama/zmk-vfx-lantern](https://github.com/akira-toriyama/zmk-vfx-lantern))
 that lights the [[Cyboard Imprint]]'s key LEDs only while USB powers a half
-and the half is in use, and for the [[intro]] at boot: it drives the half's LED
+and the half is in use, and for the [[intro]] at boot. It drives the half's LED
 rail (assimilator-bt P1.02, the pin ZMK's `ext_power` driver would own)
 itself, on with a cable and off on battery or after five minutes without a key
-on either half (ZMK's idle state, `CONFIG_ZMK_IDLE_TIMEOUT`, for the half's
-own keys; the other half's reach it through the [[Imprint Dongle]]'s relay
-and the module's wake, `CONFIG_LANTERN_WAKE_ON_HIT`), so the LEDs cost the
-battery nothing. Each half lights from its own port.
+on either half, so the LEDs cost the battery nothing. The five minutes are
+ZMK's idle state (`CONFIG_ZMK_IDLE_TIMEOUT`) for the half's own keys; the other
+half's reach it through the [[Imprint Dongle]]'s relay and the module's wake
+(`CONFIG_LANTERN_WAKE_ON_HIT`). Each half lights from its own port.
 - Pinned by commit in [`config/west.yml`](../config/west.yml), like zmk-vfx-beacon. canon's side: [`config/lantern_rail.dtsi`](../config/lantern_rail.dtsi) (the disabled `EXT_POWER` node, the hog, the `lantern,rail` node), [`config/lantern_keys.dtsi`](../config/lantern_keys.dtsi) (the key LEDs' strip and the [[palette]] slot each key shows; each half's overlay adds the key under each LED in chain order and the strip's length) and the idle line of [`config/imprint_left.conf`](../config/imprint_left.conf) / [`config/imprint_right.conf`](../config/imprint_right.conf); the Imprint Dongle builds the module's [[palette]], pick, hit and layer sides (the behaviors, the port, the resend, the relay to the halves), the Prospector Dongle none of it.
 - The product halves paint no picture (`CONFIG_LANTERN_NO_PICTURE`, t-skdt): the keys stay black while lit, each press, or a held [[layer]], draws the [[effect]] in the [[palette]]'s colours at full brightness under the frame's cap (`CONFIG_LANTERN_BRIGHTNESS`, 16 %, sets it), and the [[intro]] plays as the boot light; the [[countdown]] is off. ZMK's underglow is off on every target (`config/imprint.conf`). No `&rgb_ug` key ([CLAUDE.md](../CLAUDE.md), Invariants).
 - **Don't call it:** backlight (ZMK's `backlight` is a different feature; fine as a figure of speech in prose), underglow alone (ZMK's feature; off on every target; the module paints the LEDs itself), lantern alone in prose, LED module, バックライトモジュール
 
 ### palette
 The six colours (`0xRRGGBB`, slots 0..5) the Mac hands the [[Imprint Dongle]]
-with `python3 scripts/dongle.py palette`, which the dongle and both halves of
-the [[Cyboard Imprint]] keep in their settings across boots, and whose colours the [[effect]]s take: the [[crossing ring]] and the [[beams]] the pressed key's band, slots 0..4 in five bands left to right across both halves (the outer three columns of the left half, its inner three, both thumb clusters, the right half's inner three, its outer three: [`config/lantern_keys.dtsi`](../config/lantern_keys.dtsi)), the [[thin ring]] and the [[stain]] the next colour at each press, the [[disc]] all of them in turn, the [[water]] the first on a crest and the last in a trough, the ones between on the slopes, the [[dart]] all of them in slot order as it runs, the first at the pressed key, the [[heatmap]] the last on a cold key running to the first on the hottest, the [[layer keys]] the slot each layer is paired with; a black slot shows slot 0, and slot 5 is the spare. The dongle invokes the [[behavior]] node `palette` of
+with `python3 scripts/dongle.py palette`. The dongle and both halves of
+the [[Cyboard Imprint]] keep them in their settings across boots, and the
+[[effect]]s take their colours from them. A black slot shows slot 0, and slot 5
+is the spare. The dongle invokes the [[behavior]] node `palette` of
 [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), which
 ZMK's split transport carries to both halves by its name, and resends the
 palette after each battery report of a half, so a half that was away gets it
 when it is back.
+- The [[crossing ring]] and the [[beams]] take the pressed key's band: slots 0..4 in five bands left to right across both halves (the outer three columns of the left half, its inner three, both thumb clusters, the right half's inner three, its outer three: [`config/lantern_keys.dtsi`](../config/lantern_keys.dtsi)).
+- The [[thin ring]] and the [[stain]] take the next colour at each press, the [[disc]] all of them in turn.
+- The [[water]] takes the first on a crest and the last in a trough, the ones between on the slopes.
+- The [[dart]] takes all of them in slot order as it runs, the first at the pressed key.
+- The [[heatmap]] takes the last on a cold key, running to the first on the hottest.
+- The [[layer keys]] take the slot each layer is paired with.
 - The line on the dongle's USB serial port and its replies (`palette ok …`, `palette none`, `palette error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c), which reads the [[effect]]'s line too; the storage, the behavior and the resend: its [`src/palette.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/palette.c).
 - The daily palette (t-0967): the five colours the [[sprite sender]]'s `sprite-sender colours` prints for the GIF it last sent (zmk-vfx-beacon's `tools/sprite_colours.py`: the heaviest lively colour first), which the LaunchAgent in the user's dotfiles hands to `python3 scripts/dongle.py palette --wait 600` after each successful swap (every morning since 2026-10-21), so the key LEDs follow the [[Prospector Dongle]]'s [[sprite]]; a day whose swap failed sends no palette.
 - The dongle's split run queue holds a whole palette and all three picks, the [[effect]]'s, the [[intro]]'s and the [[tempo]]'s, for both halves at once, three invocations a half for every palette set (two slots a call; the slots not sent are cleared to black, which the halves show as slot 0) and one for each pick: `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf) ([CLAUDE.md](../CLAUDE.md), Invariants). A device flashed across the change from four slots to six ignores its stored palette: `palette none` until the next set.
@@ -408,12 +416,12 @@ in across the split (`CONFIG_LANTERN_BEAMS`; t-6ttk, OK on hardware
 ### water
 The [[effect]] `water`: from each pressed key waves spread, a front at twelve
 key units a second with a wavelength of three keys behind it, fading out over
-a second and a half and weaker the farther from the key, and the waves of
+a second and a half and weaker the farther from the key. The waves of
 every press add up, two crests rising higher and a crest meeting a trough
-staying still; a key is pulled along the [[palette]] by the surface's height,
+staying still. A key is pulled along the [[palette]] by the surface's height,
 a full crest to the first colour, a full trough to the last, a lower wave to
-the colours between, and as far as the surface is from still, so the black
-keys stay black until a wave passes and the pressed key's first waves flicker
+the colours between, and as far as the surface is from still. So the black
+keys stay black until a wave passes, and the pressed key's first waves flicker
 between the first and last colours four times a second (`CONFIG_LANTERN_WATER`;
 t-6ttk, OK on hardware 2026-10-27).
 - With the hit the other half's presses start waves too, low: about a fifth of a crest from an inner column, three fifths from a thumb.
@@ -423,9 +431,9 @@ t-6ttk, OK on hardware 2026-10-27).
 ### dart
 The [[effect]] `dart`: from each pressed key a bar runs across the rows
 toward the far half of the board at sixteen key units a second (a key of
-the left half sends it right, one of the right half left), full at its
+the left half sends it right, one of the right half left). It is full at its
 head and gone four fifths of a key from it, full on the pressed key's row
-and two fifths as strong on the other rows, fading out over 1.2 s; its
+and two fifths as strong on the other rows, and fades out over 1.2 s. Its
 colour is the [[palette]]'s first at the pressed key and slides along the
 colours as it runs, the last a board's width on, so the bar changes colour
 on its way (`CONFIG_LANTERN_DART`; t-6ttk, OK on hardware 2026-10-27).
@@ -436,10 +444,10 @@ on its way (`CONFIG_LANTERN_DART`; t-6ttk, OK on hardware 2026-10-27).
 ### heatmap
 The [[effect]] `heatmap`: each key holds a heat, which a press of it raises by
 an eighth of the scale and a press within 2.9 keys of it by up to six
-hundredths, less the farther, and which cools by fifteen hundredths a second;
-a key shows its heat at full brightness from a third of the scale on (four
+hundredths, less the farther, and which cools by fifteen hundredths a second.
+A key shows its heat at full brightness from a third of the scale on (four
 presses within a second), dimmer below, in the [[palette]]'s last colour when
-cold and running along the colours to the first at the top, so the keys you
+cold and running along the colours to the first at the top. So the keys you
 type most and the keys around them glow, and cool when you stop
 (`CONFIG_LANTERN_HEATMAP`; t-6ttk, QMK's TYPING_HEATMAP from its idea, OK on
 hardware 2026-11-02).
@@ -466,12 +474,12 @@ hardware 2026-10-28).
 
 ### tempo
 Whether the [[effect]]s that grow with a press's age run faster the faster the
-user types, and the pick of it (t-6ttk, 2026-11-02): with the tempo on, the
+user types, and the pick of it (t-6ttk, 2026-11-02). With the tempo on, the
 [[thin ring]], the [[disc]], the [[stain]]'s ring, the [[crossing ring]], the
 [[beams]], the [[water]] and the [[dart]] run up to twice their speed at eight
-presses a second over the last two seconds, both halves' presses counted, and
-return to their own speed within a couple of seconds of the typing slowing; the
-speed changes smoothly and a ring in flight bends, never jumps; the [[heatmap]]
+presses a second over the last two seconds, both halves' presses counted. These
+effects return to their own speed within a couple of seconds of the typing
+slowing; the speed changes smoothly and a ring in flight bends, never jumps. The [[heatmap]]
 and the [[layer keys]] keep their own time ([[zmk-vfx-lantern]]'s
 `CONFIG_LANTERN_TEMPO`, its `src/hits.c`; `config/imprint_left.conf` builds it).
 - The pick: `python3 scripts/dongle.py tempo on|off` hands the [[Imprint Dongle]] the pick, one state, which it keeps in its settings (`lantern/tempo/mask`) and carries to both halves through the [[behavior]] node `tempo` of [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the [[effect]]'s pick, and resends with the palette after each battery report of a half; `tempo` alone asks (`tempo on`, `tempo off`, `tempo none`).
