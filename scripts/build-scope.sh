@@ -7,6 +7,7 @@
 #
 #   build-scope.sh              decide, from the environment:
 #                                 EVENT_NAME  github.event_name
+#                                 BASE_REF    github.base_ref: the branch it goes to
 #                                 SHA         github.sha: a pull request's merge commit
 #   build-scope.sh unread       a filter: NUL-separated paths on stdin, those
 #                               that the build does not read on stdout
@@ -15,13 +16,13 @@
 # Deciding runs in a checkout that holds the merge commit and both its parents
 # (fetch-depth: 2).
 #
-# `false` needs proof: a pull request whose every changed file is on the list
-# in unread(). A file that the list lacks, an event that is not a pull request
-# (the weekly run, a manual run, release.yml's build of a push to main), a
-# commit that cannot be resolved and a git command that fails all answer
-# `true`: a needless build costs minutes, while a wrong `false` reports the
-# required checks `build / Build (<board>, <shield>)` as passed for a change
-# that nothing built.
+# `false` needs proof: a pull request to main whose every changed file is on
+# the list in unread(). A file that the list lacks, another base branch, an
+# event that is not a pull request (the weekly run, a manual run, release.yml's
+# build of a push to main), a commit that cannot be resolved and a command that
+# fails all answer `true`: a needless build costs minutes, while a wrong
+# `false` reports the required checks `build / Build (<board>, <shield>)` as
+# passed for a change that nothing built.
 #
 # The list holds only what no step of the build job reads. Measured on
 # 2026-12-24 (t-akar, run 51538769118): with the 68 of 107 tracked files that
@@ -103,9 +104,15 @@ decide() { # decide <true|false> <reason>
 }
 
 event="${EVENT_NAME:-}"
+base_ref="${BASE_REF:-}"
 sha="${SHA:-}"
 
 [ "$event" = pull_request ] || decide true "only a pull request can skip the build, and the event is '$event'"
+# A new base starts no run of build.yml, and the checks stay on the head: a
+# skip against another branch would still pass once the pull request goes to
+# main, where its diff also holds that branch's changes (seen on #370,
+# 2026-12-24).
+[ "$base_ref" = main ] || decide true "only a pull request to main can skip the build, and the base is '$base_ref'"
 
 # Each side is resolved to a commit before the comparison, so that the reason
 # names the one that is missing.
@@ -137,6 +144,6 @@ while IFS= read -r -d '' file; do
     1) decide true "$(printf '%q' "$file") changed, and the build reads it" ;;
     *) decide true "$(printf '%q' "$file") changed, and unread() in scripts/build-scope.sh does not list it" ;;
   esac
-done < "$changed"
+done < "$changed" || decide true "cannot read the list of changed files"
 
 decide false "the pull request changes no file that the build reads"

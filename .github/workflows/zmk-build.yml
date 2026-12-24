@@ -41,12 +41,14 @@ jobs:
           echo "include=$include" >> "$GITHUB_OUTPUT"
           echo "matrix: $include"
 
-      # `false` only for a pull request that changes no file the build reads;
-      # the script gives the rule and writes the reason to the run's summary.
+      # `false` only for a pull request to main that changes no file the build
+      # reads; the script gives the rule and writes the reason to the run's
+      # summary.
       - id: scope
         name: Decide whether to build
         env:
           EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
           SHA: ${{ github.sha }}
         run: scripts/build-scope.sh
 

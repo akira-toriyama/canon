@@ -22,7 +22,8 @@ on:
 
 # One run at a time, and GitHub keeps only the newest of the runs that wait:
 # of pushes in a row, those between the running one and the last are
-# cancelled and their commits are never built. The last push always is.
+# cancelled and their commits are never built. The last push is, unless a
+# manual run starts while it waits and takes its place.
 concurrency:
   group: release
   cancel-in-progress: false
