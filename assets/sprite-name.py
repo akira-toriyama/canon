@@ -12,14 +12,16 @@ build reads. Nothing of that rule is written here.
 
 Without a config, with a GIF of another name, a name dictionary with no name of
 the number that fits, a config without a usable `names`, or a CSV that
-name_dictionary.py refuses (where those last two are a config error in the
-sender's daily run, a build falls back and says so), the name is the GIF's file
-name (projects t-er81): its extension dropped (`.gif` alone leaves nothing),
-spaces and tabs trimmed at both ends, the first letter upper-cased ("my
-sprite.gif" -> "My sprite"), cut to the bytes a sprite pack's name holds and
-trimmed again. So `<number>.gif` then shows the number. Only `names` is read: a
-config the sender refuses for another key (`order`, `front`, `state`, `back`,
-`range`) still gives the name dictionary's name, with no word of the refusal.
+name_dictionary.py refuses, the name is the GIF's file name (projects t-er81):
+its extension dropped (`.gif` alone leaves nothing), spaces and tabs trimmed at
+both ends, the first letter upper-cased ("my sprite.gif" -> "My sprite"), cut to
+the bytes a sprite pack's name holds and trimmed again. So `<number>.gif` then
+shows the number. At those last two the sender's daily run sends nothing (a CSV
+it cannot read skips the day, exit 1; a CSV the tool rejects is a config error
+like the unusable `names`, exit 2), where a build falls back and says so. Only
+`names` is read: a config the sender refuses for another key (`front`, `state`,
+`back`, `range`, `device`, or a key it does not know) still gives the name
+dictionary's name, with no word of the refusal.
 
 No name has a double quote, a backslash or "??", which the sender's rule allows:
 Kconfig would need escaping, and "??x" is a C trigraph in autoconf.h. A name

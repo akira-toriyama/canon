@@ -38,7 +38,11 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   (`app/boards/post_boards_shields.cmake`). [build.yaml](build.yaml): the only list of build targets.
   `patches/zmk/`, `patches/zephyr/`: applied before every build; their READMEs give reasons and PRs.
 - `scripts/`: each header documents its flags and contracts; `flash-impl.sh` is the body of
-  `flash-watch.sh` / `flash-reset.sh`. Build, Debugging and Invariants below place every script.
+  `flash-watch.sh` / `flash-reset.sh`, and `dongle.py` holds the arguments over one file a concern (its
+  header lists them). Build, Debugging and Invariants below place every other script. The tests
+  (`test_*.py`) need no device: `python3 -m unittest discover -s scripts` (CI: `tools-test.yml`, on
+  macOS's `/usr/bin/python3` and on Ubuntu).
+- `tests/keymap/`: the keymap test (Build, below).
 - [docs/recovery.md](docs/recovery.md): pairing recovery, new-unit provisioning. The glossary also
   builds the glossary site (`glossary.yml`): keep its entry format. [assets/README.md](assets/README.md):
   the sprite files. `keymap_drawer.config.yaml` configures keymap-drawer (output: `keymap-drawer/`).
@@ -70,17 +74,31 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   changes, so a pin bump needs no `--update`. A `--module` image on a device lasts only until the
   next pinned flash, which any session does after a merge: bump the pin here in the same sitting
   as the module's merge (2026-10-26: #278's session flashed main's `prospector.uf2` over
-  zmk-vfx-beacon#45's worktree build while the pin still predated that merge, and the katakana name
-  in the sprite room showed as placeholder squares under the HP row until the pin bump).
+  zmk-vfx-beacon#45's worktree build while the pin still predated that merge, and the screen could
+  not draw what the sprite room held until the pin bump).
   `zmk-west.sh update` takes the patches off first (west refuses to move a patched
   file); `patch` skips applied ones and fails on a stale one; a changed patch file needs the cached
   tree reset once ([patches/zmk/README.md](patches/zmk/README.md)).
-- CI: `build.yml` (PRs, main, Mondays for zmk@main breaks) calls the local reusable `zmk-build.yml`,
-  not ZMK's `build-user-config.yml`, which applies no patches (`&vkey` would not resolve) and could
-  run only at a SHA (fleet zizmor policy). Keep the job id `build` and the job name: they form the
-  required checks `build / Build (<board>, <shield>)`. Release: a push to main that moves the
-  version upserts a rolling draft (`release.yml`) with the `ASSETS` allowlist's images, tagged when
-  published by hand; a new build.yaml target joins `ASSETS`, or the draft job fails.
+- CI: `build.yml` (PRs, by hand, Mondays for zmk@main breaks) and `release.yml` (every push to main,
+  main's only build) call the local reusable `zmk-build.yml`, not ZMK's `build-user-config.yml`,
+  which applies no patches (`&vkey` would not resolve) and could run only at a SHA (fleet zizmor
+  policy). Keep the job id `build` and the job name: they form the required checks
+  `build / Build (<board>, <shield>)`. On a PR that changes no file the build reads, these jobs pass
+  with their steps skipped: `scripts/build-scope.sh` lists the files that no build reads (its header;
+  its table test: `tests/build-scope.test.sh`), and a file it does not list builds. Release: a push
+  to main that moves the version upserts a rolling draft (`release.yml`) with the `ASSETS`
+  allowlist's images, tagged when published by hand; a new build.yaml target joins `ASSETS`, or the
+  draft job fails.
+- The keymap test (`keymap-test.yml`, `tests/keymap/`): ZMK's `native_sim` build of
+  `config/imprint.keymap` plays the presses `native_sim.keymap` lists and compares the log lines
+  `events.patterns` picks with `keycode_events.snapshot`. It runs when `config/`, `patches/`,
+  `tests/keymap/`, `scripts/zmk-west.sh` or the workflow changes, and weekly; so filtered, it is no
+  required check. After an intended keymap change, take `keycode_events.log` from the red run's
+  artifact `keymap-test-logs` as the new snapshot, once its diff reads as the change meant. A red run
+  after a pin or ZMK bump is either a change of behaviour or one of the wording of ZMK's debug log:
+  the diff tells which. It does not see the trackballs, the LEDs, the split and BLE, or what the USB
+  reports hold (vkey's hidden Ctrl and Alt show only as `mask mods`). Running it in Docker on the Mac
+  is unverified.
 
 ## Debugging and device operations
 
@@ -210,8 +228,8 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
       follows what it picks among what the half builds; until the Mac's first pick, or when the
       stored pick names nothing the half builds, the default below. The names and bits are the
       module's table for the word and the list of the same names, in the table's order, in
-      `scripts/dongle.py`: a new name lands in both, with its conf line and its glossary entry, in
-      one PR.
+      `scripts/lantern_line.py`: a new name lands in both, with its conf line and its glossary entry,
+      in one PR.
       - `effect` (`thin-ring`, `disc`, `stain`, `cross-ring`, `beams`, `water`, `dart`, `heatmap`,
         `layer-keys`: the module's `LANTERN_EFFECT_LIST`, its `src/effect.h`, each line an entry
         defined in a file under its `src/effects/`, the stain's in the thin ring's, and `EFFECTS`):
@@ -260,7 +278,7 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
       `dongle.py palette --wait 600` after each successful swap (since 2026-10-21; the values are
       GIF-derived: never in a commit, PR or doc, the Privacy section). The daily effect (t-2d9r):
       `dongle.py effect --daily`, the fourth stage of the same run, after the palette, picks the
-      press effect of the day without a colour (`DAILY_EFFECTS` in `scripts/dongle.py`, `EFFECTS`
+      press effect of the day without a colour (`DAILY_EFFECTS` in `scripts/lantern_line.py`, `EFFECTS`
       without `layer-keys`, at the local date's `toordinal()` modulo their count: no state file,
       the same name on any machine on the same date; the layer keys never join the round, since
       alone they light nothing for a press, t-gwsw's layering), so the halves draw a new effect
@@ -272,8 +290,10 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
       Prospector Dongle none of the module). The dongle resends the palette and the picks a second
       after each battery report of a half, the first of which follows every reconnection (ZMK
       4dd95d78 raises no central-side connection event), so a half that was away gets them all
-      when it is back; a half writes NVS only for a changed palette or pick. A reply's `ok` says
-      the dongle stored and queued, not that a half has it: a palette set of any count (the slots
+      when it is back; a half writes NVS only for a changed palette or pick. A disconnection counts
+      as a report of 0, so each one can add up to six `Source not connected` errors to the dongle's
+      log, the resend ZMK drops: no fault. A reply's `ok` says the dongle stored and queued, not
+      that a half has it: a palette set of any count (the slots
       not sent are cleared to black, which the halves show as slot 0), or a resend, queues three
       split invocations a half (two slots each), and each pick one more, so
       `config/imprint_dongle.conf` sets `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` (six
@@ -328,12 +348,13 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   `0x70` (last `0x8D`). `0xA0`-`0xBF` is the ist dongle's (zmk-hid-host): chord maps ids in one
   namespace per host, so a reused id fires ist's buttons; `decode()` refuses other ids.
 - **The USB product string `Imprint Dongle` is a contract**: chord's `VKeyHIDSource` finds the dongle
-  by it, and flash-dongle.sh / dongle.py (`DEVICES`) by it when the device or image carries no
-  firmware stamp (the stamp names the target first, 2026-10-19), as VID/PID `0x1D50`/`0x615E` are ZMK's defaults
+  by it, and flash-dongle.sh / dongle.py (`DEVICES` in `scripts/usb_devices.py`) by it when the
+  device or image carries no firmware stamp (the stamp names the target first, 2026-10-19), as
+  VID/PID `0x1D50`/`0x615E` are ZMK's defaults
   on all three dongles (the Imprint and ist dongles on one Mac, 2026-09-24; the Prospector Dongle's
   shield sets only the product string). It comes from the upstream shield's `ZMK_KEYBOARD_NAME`:
   never set `CONFIG_ZMK_KEYBOARD_NAME` for it in `config/`; an upstream rename changes chord's
-  `productName` and `DEVICES` in `scripts/dongle.py` at once.
+  `productName` and `DEVICES` at once.
 - **The USB manufacturer string is the firmware stamp, `ZMK Project (canon <shield> <12 hex><variant>)`**
   (`scripts/stamp.py`, the glossary): a digest of what this repository feeds that target's build,
   by content (`build.yaml`, `config/west.yml`, `scripts/zmk-west.sh`, every `patches/*/*.patch`,
@@ -397,10 +418,11 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   rest with it on, 0.79 mA off; 2026-09-15). On hardware 2026-10-19 (t-26y4, both halves): the boot
   light on battery, then dark; lit on plugging in and dark on unplugging, per half; lit through a
   boot on USB.
-- **The Imprint Dongle builds with `CONFIG_BT_EXT_ADV` and needs `CONFIG_BT_EXT_ADV_MAX_ADV_SET=2`**
-  (`config/imprint_dongle.conf`): `CONFIG_BEACON_STATUS_BROADCAST` selects it for a second
-  advertising set, and the host serves ZMK's legacy `bt_le_adv_start()` from the same pool; a pool
-  of 1 fails zmk-vfx-beacon's `BUILD_ASSERT`. Costs: about 34 KB flash and 11 KB RAM, the host on
+- **The Imprint Dongle builds with `CONFIG_BT_EXT_ADV` and a pool of two advertising sets**:
+  `CONFIG_BEACON_STATUS_BROADCAST` (`config/imprint_dongle.conf`) selects it for a second set, and the
+  host serves ZMK's legacy `bt_le_adv_start()` from the same pool, so the option also raises the
+  default of `CONFIG_BT_EXT_ADV_MAX_ADV_SET` to 2 (no line in `config/`; a pool below 2 fails
+  zmk-vfx-beacon's `BUILD_ASSERT`). Costs: about 34 KB flash and 11 KB RAM, the host on
   extended HCI commands, and an extended scan following nearby AuxPtr fields, where ZMK's Zephyr
   fork lacks upstream 5ce9d0c621 (an assert on an invalid `chan_idx`; if it bites, carry it in
   `patches/zephyr/`). Hardware 2026-09-26/27 (t-eray): reconnects unchanged over 5 reboots and a
@@ -428,8 +450,8 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   `tools/lantern_port.py` sends the same), and they refuse while a log reader holds the port, which
   would take the reply. Find ports by the firmware stamp or a
   dongle's USB product string, never by VID/PID or a `/dev/cu.usbmodem*` name (it follows the USB
-  location). The option depends on `USB_CDC_ACM`, without which `=y` drops out with a mere warning:
-  after a ZMK bump, grep it in `build/<shield>/zephyr/.config` of the Imprint Dongle and both halves.
+  location). The entry selects `USB_CDC_ACM` and `SERIAL`, so a target that loses its port (the okay
+  `zephyr,cdc-acm-uart` node) stops at the Kconfig step, never builds without the entry.
 - **A split peripheral's slot index is the order the dongle first hears it, persisted**: ZMK's
   `zmk_ble_put_peripheral_addr()` (`app/src/ble.c`) saves a new advertiser in the first free slot,
   before pairing and even if pairing fails, and `reserve_peripheral_slot()` (`central.c`) maps it back
@@ -444,7 +466,7 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
 - **The layout is constrained**: `config/` and `build.yaml` stay at the root (ZMK and west expect
   them); a local board or shield needs root `boards/` and `zephyr/module.yml` again plus the
   `-DBOARD_ROOT` / `-DDTS_ROOT` flags c49da40 removed (2026-07-30). `keymap_drawer.config.yaml`
-  beside `keymap-drawer/` is keymap-drawer's default; `scripts/` is not split further. glyph's
+  beside `keymap-drawer/` is keymap-drawer's default; `scripts/` gets no subdirectories. glyph's
   `[[packages]]` is not used (2026-09-10, t-ptp3): the four images are one product (one manifest,
   patch set and draft; t-tbaf), and split, a patch-only fix (e.g. #148) would move no version.
 
@@ -452,8 +474,26 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
 
 - **This repository is public; the sprite GIF is personal, and the sprite name names its subject.**
   Never put a GIF or anything made of one (sprite packs, frames, C arrays, previews, `shot` PNGs)
-  into a commit, PR, issue, CI or release, nor its subject, file name or sprite name into their
-  text or a doc. The picture ban enforces the first half (t-gm39, 2026-11-08): the hub's
+  into a commit, PR, issue, CI or release. Never write the following into a commit message, a PR's
+  title, body or comments, an issue, a release note, a doc, a code comment, a test or a workflow
+  (the same list as zmk-vfx-beacon's CLAUDE.md, Privacy: the sprite; change the two together):
+  - the user's GIF's path or file name, its number, its place in the rotation, the rotation's range
+    or count, its subject, the sprite name or any of its characters;
+  - anything seen or measured of a sprite the user showed, built or sent: its canvas, ink or margin
+    size, its scale, delays or bits a pixel; the bytes, FLASH, RAM or pool share of its GIF, its
+    pack or its image; its animations, pictures or frames; its colours, the `colours` line, the slot
+    a colour took or the keys it lit; its pack's page count or its erase, transfer or decode time;
+    its image's hash; its name's alphabet, length, marks or rendered width; its rank in the
+    collection;
+  - a line of the sender or of a sprite build, or a device log's line about a sprite or its transfer
+    (`sprite ...`, `begin: ...`, `end: ...`).
+
+  Each of these, matched against the public collection, can narrow which GIF it is, and the rotation
+  takes the next number each morning, so one dated fact also tests guesses at the sprites of the days
+  after it. A hardware note says what the device did (the sprite showed, stepped, fell back). A
+  figure written here is a rate or a range a log is read against, a figure of the sprite box or of
+  the whole collection, or of a GIF a test wrote itself.
+- The picture ban keeps the files out (t-gm39, 2026-11-08): the hub's
   `picture-ban` reusable (caller `.github/workflows/picture-ban.yml`) fails a PR on a tracked
   picture by name or first bytes (GIF, PNG, JPEG, WebP, BMP), a sprite pack (`.spk`, the embedded
   `.inc`), a path naming the sprites' source or a `sprites/` directory, or a binary of 16 KiB or
@@ -464,8 +504,9 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   converts the GIF into a sprite pack (zmk-vfx-beacon's `tools/sprite_pack.py`, format and reasons in
   its `docs/sprite-pack.md`; since zmk-vfx-beacon fe32b13, t-4dsj) and embeds the pack, never the GIF.
   The player keeps the canvas and picture 0 in the LVGL pool, which zmk-vfx-beacon's shield sizes at
-  64 KiB with a sprite (48 KiB without; `config/prospector.conf` never sets it), and CMake stops a
-  GIF that does not fit, naming the pool size that would. The CI and release
+  64 KiB, since canon's image builds the sprite receiver (48 KiB with neither the receiver nor a
+  sprite; `config/prospector.conf` never sets it), and CMake stops a GIF that does not fit, naming
+  the pool size that would. The CI and release
   `prospector.uf2` carries neither sprite nor name, but flashing it removes neither: the sprite
   room survives a flash and its pack plays at boot (zmk-vfx-beacon's README; seen 2026-10-13 after
   flash-dongle.sh put the pinned image on). The GIFs are a sparse clone off the repository that
@@ -474,17 +515,19 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   ([assets/README.md](assets/README.md)). `assets/`'s ignore rules stay as a guard.
 - [assets/sprite-name.py](assets/sprite-name.py) gives the name: for a `<number>.gif`, the name
   dictionary's katakana name of that number when the HP bar can show it, else its English one,
-  whole (t-rq9h; the config `--sender-config` or `$SPRITE_SENDER_CONFIG` names the name dictionary, and
-  the script copies zmk-vfx-beacon's `tools/name_dictionary.py`, so change the two together); else the
-  file name's (t-er81), which for a number is the number.
+  whole (t-rq9h; the config `--sender-config` or `$SPRITE_SENDER_CONFIG` names the name dictionary);
+  else the file name's (t-er81), which for a number is the number. The rule is zmk-vfx-beacon's
+  `tools/name_dictionary.py`, which the script imports from the `tools/` that build-zmk.sh passes
+  with `--tools`: the pinned clone's, or a `--module` tree's.
   build-zmk.sh passes the name as `CONFIG_BEACON_SPRITE_NAME` in a Kconfig fragment
   (`cfgrepo/.sprite/sprite.conf`, `EXTRA_CONF_FILE`), never `-DCONFIG_...`, which west prints when
   the configure step fails (reproduced 2026-09-29). Of the sprite, build-zmk.sh prints only the
   GIF's size, whether the name is katakana or ASCII and, in the `images:` line, the sprite image's
-  FLASH use, which grows by the pack's size; zmk-vfx-beacon's build prints its `Sprite:` line (canvas,
-  bits a pixel, colours, pictures, frames, bytes). For a GIF of the collection the alphabet says
-  whether the name dictionary's katakana name fit, and the sizes can point to the GIF, so these lines stay
-  out of anything public, like the sprite sender's (zmk-vfx-beacon's README). `cfgrepo/.sprite/` and a sprite build's directory (`zephyr/.config`, the image,
+  sha256 and its FLASH use, which grows by the pack's size; zmk-vfx-beacon's build prints its
+  `Sprite:` line (canvas, bits a pixel, colours, pictures, frames, bytes), and flash-dongle.sh's
+  `DONE` line repeats the sha256. All of them fall under the first item, so a PR pastes the
+  `images:` lines of a build without a sprite only. `cfgrepo/.sprite/` and a sprite build's directory
+  (`zephyr/.config`, `zephyr/include/generated/zephyr/autoconf.h`, the image,
   `modules/zmk-vfx-beacon/beacon_sprite.spk` and `beacon_sprite_pack.inc`) hold the GIF, the pack and
   the name: never print or paste from them. The screen layout (zmk-vfx-beacon's README, the
   glossary) is the user's pick (t-dzxf; t-er81, layout M of twelve trials; t-rq9h, 2026-10-26: the
@@ -502,11 +545,12 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   hook, run from the hub's clone beside this one; a worktree shares its clone's hooks; the hook
   fails a commit when that clone has moved, and says how to reinstall).
 - Public repository on free Actions minutes: PR gates are deterministic checks only (build,
-  commit-lint, shellcheck, verify-eiji-sync, verify-vkey-sync, draw-keymap's `fail_on_error`,
-  actionlint, zizmor, repo-policy, picture-ban, taplo, the glossary build); never add a workflow
-  that calls a paid API; Claude reviews run locally. The main ruleset requires `lint / lint`, all
-  four builds (prospector's since 2026-10-04) and `picture-ban / picture-ban` (since 2026-11-08):
-  a new build.yaml target joins it.
+  build-scope-test, keymap-test, tools-test, commit-lint, shellcheck, verify-eiji-sync,
+  verify-vkey-sync, draw-keymap's `fail_on_error`, actionlint, zizmor, repo-policy, picture-ban,
+  review-gate, taplo, textlint, the glossary build); never add a workflow that calls a paid API;
+  Claude reviews run locally. The main ruleset requires `lint / lint`, all four builds (prospector's
+  since 2026-10-04), `picture-ban / picture-ban` (since 2026-11-08), `review-gate / gate` and
+  `repo-policy / repo-policy`: a new build.yaml target joins it.
 - Fleet-managed, never edited here (fleet-sync in akira-toriyama/.github overwrites them):
   `.github/workflows/{actionlint,commit-lint,repo-policy,taplo,task-lane,version-preview,zizmor}.yml`,
   `.github/zizmor.yml`, `.github/dependabot.yml`, `docs/commit-convention.md`. `glyph.toml` came

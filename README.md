@@ -38,9 +38,11 @@ glyph hook install
 config/         ZMK keymap / behaviors / combos / west.yml (must stay at root)
 build.yaml      4 build targets (imprint_left / imprint_right / imprint_dongle + prospector)
 keymap-drawer/  keymap SVG (auto-generated & committed by the draw-keymap CI)
-scripts/        build-zmk.sh (entrypoint), zmk-west.sh, flash-*.sh, dongle.py, gen-*.py
+scripts/        build-zmk.sh (entrypoint), zmk-west.sh, build-scope.sh, stamp.py, flash-*.sh,
+                dongle.py and the files behind its commands, gen-*.py, test_*.py
+tests/          the keymap test (ZMK's native_sim) and build-scope.sh's table test
 docs/           commit convention, glossary, pairing recovery
-.github/        CI (build / draw / verify-eiji-sync / verify-vkey-sync / commit-lint / shellcheck / release)
+.github/        CI (build / keymap-test / tools-test / draw / verify-eiji-sync / verify-vkey-sync / commit-lint / shellcheck / release)
 ```
 
 Per ZMK/upstream constraints, `config/` and `build.yaml` must remain at the
@@ -203,7 +205,7 @@ Dongle into bootloader or open its port at 1200 baud while `flash-watch.sh` /
 start then).
 
 zmk-vfx-beacon's shield targets beekeeb's pre-soldered unit (no ambient light
-sensor, touch panel unwired): 80% brightness, no touch. The screen turns off
+sensor, touch panel unwired): 20% brightness, no touch. The screen turns off
 after five minutes without a key press and lights at the next one (zmk-vfx-beacon's
 `CONFIG_BEACON_SCREEN_OFF_AFTER_S`, default 300 seconds; 0 keeps it lit).
 `config/prospector.conf` only adds what this manifest needs
