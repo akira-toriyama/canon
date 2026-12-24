@@ -83,8 +83,8 @@ A check of the profile index before each use of `profiles[]` in
 BLE host profile ([config/imprint_dongle.conf](../../config/imprint_dongle.conf):
 both bonds are the halves'), so `ZMK_BLE_PROFILE_COUNT` is 0, `profiles[]` has
 no element, and `active_profile`, 0, is past its end. Upstream checks the
-index in the functions that take one as an argument, and not where it uses
-`active_profile`:
+index in the functions that `zmk/ble.h` declares with one as an argument, and
+not where it uses `active_profile`:
 
 - `is_conn_active_profile()` compares a peer's address with
   `profiles[active_profile].peer` when a connection in the peripheral role, a
@@ -92,33 +92,41 @@ index in the functions that take one as an argument, and not where it uses
   bytes lay inside `pending_queue`, the ring of usb-hid-prime-on-ready.patch
   (2026-12-24: `zmk.map`, and the `memcmp` in the disassembly of
   `connected()`).
-- `zmk_ble_active_profile_conn()`, which `hog.c` calls before a report over
-  BLE, reads the same bytes.
 - `clear_profile_bond()` (`&bt BT_CLR`) reads them and, unless all are zero,
   has `set_profile_address()` write `BT_ADDR_LE_ANY` over them and save the 22
   bytes from `profiles[0]` as the setting `ble/profiles/0`.
 - `zmk_ble_prof_next()` and `zmk_ble_prof_prev()` (`&bt BT_NXT`, `BT_PRV`)
   take the index modulo the count, 0.
+- `zmk_ble_active_profile_conn()` reads the same 7 bytes.
 
-canon's keymap binds no `&bt`, and the image holds none of
-`zmk_ble_clear_bonds()`, `zmk_ble_prof_next()` and `zmk_ble_prof_prev()`,
-with or without the patch.
+Of these the Imprint Dongle runs the first only. Its keymap binds no `&bt`,
+and the image holds none of `zmk_ble_clear_bonds()`, `zmk_ble_prof_next()` and
+`zmk_ble_prof_prev()`, with or without the patch. `hog.c` alone calls
+`zmk_ble_active_profile_conn()` in the image, before a report over BLE, and
+`endpoints.c` selects the BLE endpoint only while
+`zmk_ble_active_profile_is_connected()`, which is false without a profile.
 
 With the patch each of those uses checks the index first, as
 `zmk_ble_profile_is_open()` does. `zmk_ble_active_profile_addr()` returns what
 `zmk_ble_profile_address()` returns for an index out of range,
-`BT_ADDR_LE_NONE`, which is no peer's address. `zmk_ble_active_profile_name()`
-returns `NULL`. Next and prev return `-ERANGE`, the answer of
-`zmk_ble_prof_select()` to such an index. `set_profile_address()`,
-`clear_profile_bond()` and `raise_profile_changed_event()` return. An index in
-range takes the path it takes upstream.
+`BT_ADDR_LE_NONE`, which is no peer's address.
+`zmk_ble_active_profile_conn()` returns `NULL` before its lookup: Zephyr's
+host keeps the connection object of a connectable advertiser under that
+address (`le_adv_start_add_conn()` in `subsys/bluetooth/host/adv.c`), and
+`bt_conn_lookup_addr_le()` would return it (read in the source, zephyr
+10ba6d0cb, and not run). `zmk_ble_active_profile_name()` returns `NULL`. Next
+and prev return `-ERANGE`, the answer of `zmk_ble_prof_select()` to such an
+index. `set_profile_address()`, `clear_profile_bond()` and
+`raise_profile_changed_event()` return. An index in range takes the path it
+takes upstream.
 
-Measured 2026-12-24 on the Imprint Dongle's build with and without the patch
+Measured 2026-12-25 on the Imprint Dongle's build with and without the patch
 (zmk 4dd95d78, GCC 12.2.0). With it `ble.c` compiles without a warning, and
 without it with 16 (10 `-Warray-bounds`, 4 `-Wstringop-overread`, 2
-`-Wdiv-by-zero`). The patched image takes 144 B less FLASH and the same RAM,
-its `connected()` compares the peer's address with `bt_addr_le_none`, and it
-holds no `profiles` symbol. No device has run the patched image.
+`-Wdiv-by-zero`). The patched image takes 176 B less FLASH and the same RAM.
+Its `connected()` compares the peer's address with `bt_addr_le_none`, its
+`zmk_ble_active_profile_conn()` returns `NULL` without a call, and it holds no
+`profiles` symbol. No device has run the patched image.
 
 Upstream: not submitted (2026-12-24). zmk@main 603bc3c7 has the same uses, and
 a search of zmkfirmware/zmk for `ZMK_BLE_PROFILE_COUNT` found no issue or pull
@@ -136,7 +144,7 @@ the half kept, is not this error and is not covered
 ([docs/recovery.md](../../docs/recovery.md)). No Kconfig gate: canon always
 runs it. `ble.c` compiles only into non-split and split-central builds with
 `ZMK_BLE`: the Imprint Dongle. The patch is a diff against the `ble.c` that
-ble-profile-index-bounds.patch produces, which moves its hunk by 27 lines.
+ble-profile-index-bounds.patch produces, which moves its hunk by 29 lines.
 
 Upstream: [zmk#3385](https://github.com/zmkfirmware/zmk/pull/3385)
 (`CONFIG_ZMK_BLE_AUTO_UNPAIR_ON_KEY_MISSING`, default n), open; its

@@ -1,5 +1,5 @@
 diff --git a/app/src/ble.c b/app/src/ble.c
-index 51b172b9..b146d520 100644
+index 51b172b9..7ef4157a 100644
 --- a/app/src/ble.c
 +++ b/app/src/ble.c
 @@ -59,6 +59,8 @@ enum advertising_type {
@@ -66,7 +66,7 @@ index 51b172b9..b146d520 100644
  };
  
  int zmk_ble_prof_disconnect(uint8_t index) {
-@@ -336,7 +358,7 @@ int zmk_ble_prof_disconnect(uint8_t index) {
+@@ -336,13 +358,15 @@ int zmk_ble_prof_disconnect(uint8_t index) {
      return result;
  }
  
@@ -75,7 +75,16 @@ index 51b172b9..b146d520 100644
  
  struct bt_conn *zmk_ble_active_profile_conn(void) {
      struct bt_conn *conn;
-@@ -353,7 +375,12 @@ struct bt_conn *zmk_ble_active_profile_conn(void) {
+     bt_addr_le_t *addr = zmk_ble_active_profile_addr();
+ 
+-    if (!bt_addr_le_cmp(addr, BT_ADDR_LE_ANY)) {
++    // Without the index check, the lookup would get BT_ADDR_LE_NONE and return the connection
++    // object that the host keeps under that address while it advertises as connectable.
++    if (active_profile >= ZMK_BLE_PROFILE_COUNT || !bt_addr_le_cmp(addr, BT_ADDR_LE_ANY)) {
+         LOG_WRN("Not sending, no active address for current profile");
+         return NULL;
+     } else if ((conn = bt_conn_lookup_addr_le(BT_ID_DEFAULT, addr)) == NULL) {
+@@ -353,7 +377,12 @@ struct bt_conn *zmk_ble_active_profile_conn(void) {
      return conn;
  }
  
@@ -89,7 +98,7 @@ index 51b172b9..b146d520 100644
  
  int zmk_ble_set_device_name(char *name) {
      // Copy new name to advertising parameters
-@@ -494,7 +521,7 @@ static struct settings_handler profiles_handler = {
+@@ -494,7 +523,7 @@ static struct settings_handler profiles_handler = {
  #endif /* IS_ENABLED(CONFIG_SETTINGS) */
  
  static bool is_conn_active_profile(const struct bt_conn *conn) {
