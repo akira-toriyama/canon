@@ -477,9 +477,9 @@ Whether the [[effect]]s that grow with a press's age run faster the faster the
 user types, and the pick of it (t-6ttk, 2026-11-02). With the tempo on, the
 [[thin ring]], the [[disc]], the [[stain]]'s ring, the [[crossing ring]], the
 [[beams]], the [[water]] and the [[dart]] run up to twice their speed at eight
-presses a second over the last two seconds, both halves' presses counted. They
-return to their own speed within a couple of seconds of the typing slowing; the
-speed changes smoothly and a ring in flight bends, never jumps. The [[heatmap]]
+presses a second over the last two seconds, both halves' presses counted. These
+effects return to their own speed within a couple of seconds of the typing
+slowing; the speed changes smoothly and a ring in flight bends, never jumps. The [[heatmap]]
 and the [[layer keys]] keep their own time ([[zmk-vfx-lantern]]'s
 `CONFIG_LANTERN_TEMPO`, its `src/hits.c`; `config/imprint_left.conf` builds it).
 - The pick: `python3 scripts/dongle.py tempo on|off` hands the [[Imprint Dongle]] the pick, one state, which it keeps in its settings (`lantern/tempo/mask`) and carries to both halves through the [[behavior]] node `tempo` of [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the [[effect]]'s pick, and resends with the palette after each battery report of a half; `tempo` alone asks (`tempo on`, `tempo off`, `tempo none`).
