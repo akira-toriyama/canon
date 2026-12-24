@@ -7,7 +7,6 @@ import os
 import subprocess
 import tempfile
 import unittest
-import warnings
 from unittest import mock
 
 import dongle
@@ -57,13 +56,6 @@ class CheckTest(unittest.TestCase):
             git("commit", "-q", "-m", subject)
             cls.sha[subject] = git("rev-parse", "HEAD")
         cls.git = staticmethod(git)
-
-    def setUp(self):
-        # stamp.CommitSource leaves one end of its pipe to the garbage collector.
-        caught = warnings.catch_warnings()
-        caught.__enter__()
-        self.addCleanup(caught.__exit__, None, None, None)
-        warnings.simplefilter("ignore", ResourceWarning)
 
     def digest(self, commit, shield):
         src = stamp.CommitSource(self.repo, self.sha[commit])

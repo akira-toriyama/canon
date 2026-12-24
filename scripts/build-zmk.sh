@@ -14,7 +14,7 @@
 #   ./scripts/build-zmk.sh prospector --kconfig CONFIG_LV_USE_SYSMON=y \
 #     --kconfig CONFIG_LV_USE_PERF_MONITOR=y --tag perf
 #   ./scripts/build-zmk.sh --update          # west update first
-#   ./scripts/build-zmk.sh --clean           # delete the workspace and exit
+#   ./scripts/build-zmk.sh --clean           # delete the build workspace and exit
 #
 # Options (local builds only: CI and releases build the plain images):
 #   --logging         USB CDC logging: CONFIG_ZMK_USB_LOGGING=y, a 4 KiB CDC ring
@@ -50,13 +50,17 @@
 #   --kconfig CONFIG_NAME=VALUE
 #                     one more Kconfig line for every target, merged after
 #                     config/<shield>.conf and the sprite and logging lines.
-#                     Repeatable; the images carry -kconfig. CONFIG_BEACON_SPRITE_*
-#                     go only through --sprite, and CONFIG_ZMK_DISPLAY and
-#                     CONFIG_ZMK_DISPLAY_* lines do not combine with it.
+#                     Repeatable; the images carry -kconfig. CONFIG_BEACON_SPRITE_GIF
+#                     and CONFIG_BEACON_SPRITE_NAME go only through --sprite, and
+#                     a line that turns the status screen off
+#                     (CONFIG_ZMK_DISPLAY=n, CONFIG_BEACON_SCREEN=n, CONFIG_BT=n,
+#                     CONFIG_ZMK_DISPLAY_STATUS_SCREEN_BUILT_IN=y) does not
+#                     combine with it.
 #   --tag <name>      appended to the build directory and the image name.
 #   --update          west update before building: moves zmk@main, the
 #                     zmk-keyboards branch and every module to the manifest.
-#   --clean           delete the workspace and exit.
+#   --clean           delete $ZMK_WS/cfgrepo and exit; flash-dongle.sh's latch and
+#                     whatever else lies beside it stay.
 #   -h, --help        print this header and exit.
 # --reset combines with neither --logging nor --sprite.
 #
@@ -77,7 +81,7 @@
 # stamp takes the pin's tree id from that clone. The steps inside the
 # container are scripts/zmk-west.sh, which CI runs too.
 #
-# Environment: ZMK_WS (default ~/.cache/zmk-canon), ZMK_IMAGE (default
+# Environment: ZMK_WS (an absolute path, default ~/.cache/zmk-canon), ZMK_IMAGE (default
 # zmkfirmware/zmk-build-arm:stable), SPRITE_SENDER_CONFIG (--sender-config's).
 set -euo pipefail
 
@@ -118,13 +122,16 @@ die() {
   exit "$rc"
 }
 
+# A relative path would be this repository's, by the cd above.
+case "$WS" in /*) ;; *) die 2 "ZMK_WS takes an absolute path" ;; esac
+
 while [ $# -gt 0 ]; do
   arg="$1"
   shift
   case "$arg" in
     --clean)
-      echo "removing the workspace $WS"
-      rm -rf "$WS"
+      echo "removing the workspace $CFG"
+      rm -rf "$CFG"
       exit 0
       ;;
     --update) FORCE_UPDATE=1 ;;
@@ -239,23 +246,29 @@ MODULES_SORTED=()
 if [ ${#MODULE_NAMES[@]} -gt 0 ]; then
   while IFS= read -r name; do MODULES_SORTED+=("$name"); done < <(printf '%s\n' "${MODULE_NAMES[@]}" | LC_ALL=C sort)
 fi
+# An argument without the form can be the GIF's path or the sprite's name: no
+# message prints it, and one names a symbol only after the form's check.
 for kv in ${KCONFIG[@]+"${KCONFIG[@]}"}; do
   case "$kv" in
     *$'\n'*) die 2 "--kconfig takes one line" ;;
-    CONFIG_BEACON_SPRITE_*) die 2 "--kconfig: CONFIG_BEACON_SPRITE_* go only through --sprite" ;;
-    CONFIG_ZMK_DISPLAY=* | CONFIG_ZMK_DISPLAY_* | CONFIG_BEACON_SCREEN=* | CONFIG_BT=*)
-      # zmk-vfx-beacon's BEACON_SPRITE_GIF depends on its status screen,
-      # BEACON_SCREEN, which needs ZMK's custom status screen and Bluetooth;
-      # such a line can turn it off, and Kconfig only warns about an
-      # assignment that does not take: the -sprite image would lack the sprite.
-      # A --module zmk-vfx-beacon from 0a64fc9 to before 7e86e58, whose
-      # BEACON_SPRITE_NAME depends on BEACON_SPRITE, would also print the name.
-      if [ -n "$SPRITE" ]; then die 2 "--kconfig: ${kv%%=*} does not combine with --sprite"; fi
-      ;;
     CONFIG_?*=?*) ;;
-    *) die 2 "--kconfig takes CONFIG_NAME=VALUE, not $kv" ;;
+    *) die 2 "--kconfig takes CONFIG_NAME=VALUE (not printed; a GIF goes after --sprite)" ;;
   esac
-  case "${kv%%=*}" in *[!A-Za-z0-9_]*) die 2 "--kconfig: not a Kconfig symbol: ${kv%%=*}" ;; esac
+  sym="${kv%%=*}"
+  case "$sym" in *[!A-Za-z0-9_]*) die 2 "--kconfig: the part before '=' is no Kconfig symbol (not printed)" ;; esac
+  case "$kv" in
+    CONFIG_BEACON_SPRITE_GIF=* | CONFIG_BEACON_SPRITE_NAME=*) die 2 "--kconfig: $sym goes only through --sprite" ;;
+    # The sprite needs zmk-vfx-beacon's status screen (BEACON_SCREEN), which
+    # needs ZMK's display, its custom status screen and Bluetooth. Nothing in
+    # Kconfig ties BEACON_SPRITE_GIF to the screen, so with a line here, each of
+    # which turns one of them off (of a bool's value Kconfig reads the first
+    # character), the -sprite image would build without the sprite and say
+    # nothing. A --module zmk-vfx-beacon from 0a64fc9 to before 7e86e58, whose
+    # BEACON_SPRITE_NAME depends on BEACON_SPRITE, would also print the name.
+    CONFIG_ZMK_DISPLAY=n* | CONFIG_ZMK_DISPLAY_STATUS_SCREEN_BUILT_IN=y* | CONFIG_BEACON_SCREEN=n* | CONFIG_BT=n*)
+      if [ -n "$SPRITE" ]; then die 2 "--kconfig: $sym with this value turns the status screen off, and the sprite with it"; fi
+      ;;
+  esac
 done
 case "$TAG" in *[!A-Za-z0-9._-]*) die 2 "--tag takes letters, digits, '.', '_' and '-'" ;; esac
 # The image name would be the sprite build's, and the stamp drops a leading
@@ -282,7 +295,7 @@ for arg in "${ARGS[@]}"; do
       ;;
     *)
       board="$(printf '%s\n' "$PAIRS" | awk -F'\t' -v s="$arg" '$2 == s { print $1; exit }')"
-      [ -n "$board" ] || die 1 "shield $arg is not in build.yaml (pass <board>:<shield> to build it anyway)"
+      [ -n "$board" ] || die 2 "shield $arg is not in build.yaml (pass <board>:<shield> to build it anyway)"
       TARGETS+=("$board	$arg")
       ;;
   esac
@@ -371,9 +384,11 @@ if [ ${#KCONFIG[@]} -gt 0 ]; then
   mkdir -p "$CFG/.kconfig"
   printf '%s\n' "${KCONFIG[@]}" >"$CFG/.kconfig/extra.conf"
 fi
+# What the tree's .gitignore files name is no module source: images, the sprite
+# sender's .build/ and app, a GIF left in the clone.
 for i in ${MODULE_DIRS[@]+"${!MODULE_DIRS[@]}"}; do
   mkdir -p "$CFG/.modules/${MODULE_NAMES[$i]}"
-  rsync -a --exclude '/.git' --exclude '/.claude/' --exclude '/firmware/' "${MODULE_DIRS[$i]}/" "$CFG/.modules/${MODULE_NAMES[$i]}/"
+  rsync -a --exclude '/.git' --exclude '/.claude/' --filter ':- .gitignore' "${MODULE_DIRS[$i]}/" "$CFG/.modules/${MODULE_NAMES[$i]}/"
 done
 
 NEED_UPDATE=0

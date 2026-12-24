@@ -168,6 +168,8 @@ class CommitSource:
         if self.proc.stdin:
             self.proc.stdin.close()
         self.proc.wait()
+        if self.proc.stdout:
+            self.proc.stdout.close()
 
 
 def pairs(src):
