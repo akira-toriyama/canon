@@ -18,4 +18,4 @@ copy in
 edit that copy, not this one — the fleet-sync workflow overwrites this file
 on its next run.
 
-<!-- throwaway: measures a changed base -->
+<!-- throwaway: measures a changed base, with the fix -->

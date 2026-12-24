@@ -71,14 +71,14 @@ package() {
 }
 
 # expect <name> <true|false> <reason, a fixed string> — runs the script with the
-# EVENT_NAME and SHA in `event` and `sha`. The reason must be in the log and in
-# the job summary.
+# EVENT_NAME, BASE_REF and SHA in `event`, `base_ref` and `sha`. The reason must
+# be in the log and in the job summary.
 expect() {
   local name="$1" want="$2" why="$3" out rc=0 got
   : > "$work/output"
   : > "$work/summary"
-  out="$(cd "$dir" && EVENT_NAME="$event" SHA="$sha" GITHUB_OUTPUT="$work/output" \
-    GITHUB_STEP_SUMMARY="$work/summary" bash "$script" 2>&1)" || rc=$?
+  out="$(cd "$dir" && EVENT_NAME="$event" BASE_REF="$base_ref" SHA="$sha" \
+    GITHUB_OUTPUT="$work/output" GITHUB_STEP_SUMMARY="$work/summary" bash "$script" 2>&1)" || rc=$?
   got="$(cat "$work/output")"
   if [ "$rc" -eq 0 ] && [ "$got" = "build=$want" ] && grep -qF -e "$why" <<< "$out" &&
     grep -qF -e "build=$want" "$work/summary" && grep -qF -e "$why" "$work/summary"; then
@@ -99,7 +99,7 @@ open_pr() { package; g switch -q -c pr; }
 merged() {
   g switch -q main
   g merge -q --no-ff -m merge pr
-  event=pull_request sha="$(g rev-parse HEAD)"
+  event=pull_request base_ref=main sha="$(g rev-parse HEAD)"
 }
 
 # pr <name> <want> <reason> <path>... — a pull request that changes the paths
@@ -232,6 +232,11 @@ event=pull_request sha="$(g rev-parse HEAD)"
 expect "pull request: a commit that is not the merge builds" true "is not a merge commit"
 
 pr "the control for the cases below skips" false "$none" CLAUDE.md
+base_ref=wo/other
+expect "pull request: one to another branch builds" true "only a pull request to main can skip the build, and the base is 'wo/other'"
+base_ref=""
+expect "pull request: one with no base named builds" true "only a pull request to main can skip the build, and the base is ''"
+base_ref=main
 full="$dir" good="$sha"
 git clone -q --depth 1 "file://$full" "$work/shallow"
 dir="$work/shallow"
@@ -247,24 +252,32 @@ mkdir -p "$work/empty"
 dir="$work/empty" sha="$good"
 expect "outside a repository builds" true "cannot resolve the commit under test"
 
-# A git whose one subcommand fails, in front of the real one.
-real_git="$(command -v git)"
+# A git whose one subcommand fails, and a mktemp whose file cannot be read back,
+# in front of the real ones.
+real_git="$(command -v git)" real_mktemp="$(command -v mktemp)"
 mkdir -p "$work/bin"
 cat > "$work/bin/git" << STUB
 #!/usr/bin/env bash
 if [ "\$1" = "\${GIT_FAILS:-}" ]; then echo "fatal: stub" >&2; exit 128; fi
 exec "$real_git" "\$@"
 STUB
-chmod +x "$work/bin/git"
+cat > "$work/bin/mktemp" << STUB
+#!/usr/bin/env bash
+file="\$("$real_mktemp" "\$@")" && chmod "\${MKTEMP_MODE:-600}" "\$file" && echo "\$file"
+STUB
+chmod +x "$work/bin/git" "$work/bin/mktemp"
 dir="$full" sha="$good"
 path="$PATH"
 export PATH="$work/bin:$path"
-expect "the stub git alone changes nothing" false "$none"
+expect "the stubs alone change nothing" false "$none"
 export GIT_FAILS=diff-tree
 expect "a diff that git cannot read builds" true "git cannot compare"
 export GIT_FAILS=rev-parse
 expect "a git that cannot resolve a commit builds" true "cannot resolve the commit under test"
 unset GIT_FAILS
+export MKTEMP_MODE=200
+expect "a list of changed files that cannot be read back builds" true "cannot read the list of changed files"
+unset MKTEMP_MODE
 export PATH="$path"
 
 # --- other events ------------------------------------------------------------
