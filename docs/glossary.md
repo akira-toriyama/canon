@@ -198,13 +198,15 @@ half's battery level to the host: usage page `0xFF31`, Report ID `0x21`,
 
 ### status advertisement
 The BLE advertisement the [[Imprint Dongle]] broadcasts for the
-[[Prospector Dongle]]: 9 bytes of manufacturer data (each half's battery
+[[Prospector Dongle]]: 10 bytes of manufacturer data (a channel, each half's battery
 level, a count of key presses, and the modifiers held, confirmed as
 holds so that a [[hold-tap]] thumb's tap never counts; no [[layer]]) on a second, non-connectable
 advertising set next to ZMK's own, every 200 ms; no pairing, no bond, no BLE
-slot on either side. Both ends and the byte layout, its version 2, are zmk-vfx-beacon's
+slot on either side. Both ends and the byte layout, its version 3, are zmk-vfx-beacon's
 ([`src/status_payload.h`](https://github.com/akira-toriyama/zmk-vfx-beacon/blob/main/src/status_payload.h)).
-- Enabled by `CONFIG_BEACON_STATUS_BROADCAST=y` and `CONFIG_BT_EXT_ADV_MAX_ADV_SET=2` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf) (why the second line: the comment there); the halves' builds do not have it.
+- Enabled by `CONFIG_BEACON_STATUS_BROADCAST=y` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf), which makes room for the second advertising set by itself (the comment there); the halves' builds do not have it.
+- Both dongles need images of the same version: with two versions the Prospector Dongle shows no reading (`--/100`), so a pin bump that changes the version flashes both in one sitting.
+- The channel (`CONFIG_BEACON_CHANNEL`, 0 to 255) keeps two keyboards in range of each other apart; canon sets it on neither end, so both use the default 0.
 - **Don't call it:** status broadcast, beacon, telemetry, ステータス広告, 状態通知
 
 ### sprite
@@ -353,9 +355,9 @@ carries to both halves through the [[behavior]] node `effect` of
 alone asks (`effect …`, the colour last when one is set, `effect none`).
 - The default (t-5hqx): until the Mac's first pick, and whenever the stored pick names none of the built nine, a half draws the [[crossing ring]] (`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`).
 - The colour (t-rgp5): with one, every picked effect draws in that one colour, the [[stain]]'s dye too, in place of its colour source in the [[palette]] (that entry lists each effect's); a pick without a colour returns to the palette's. The dongle and the halves keep it with the pick (after the mask under `lantern/effect/mask`, one value; the behavior's second parameter, 0xRRGGBB, 0 for the palette's), and a change of the colour clears a half's running effects as a change of the pick does. Without a host zmk-vfx-lantern lets a split central's keymap bind `&effect <mask> <colour>` or its node `effect_next`, the next effect in turn, as `&intro` and `&tempo` bind the other picks (its README); canon's keymap binds none of them, the Mac picks, and none is verified on hardware. The colour on hardware 2026-10-27 (the stain red, then the palette's colours again; a stored pick survived the flash from the image before the colour).
-- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_EFFECT_LIST` ([`src/effect.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.h); bits 7 and 9 are no effect's, so `layer-keys` is bit 8 and `heatmap` bit 10, the line above the layer keys, which stay the last line), and the names alone, in its order, `EFFECTS` in [`scripts/dongle.py`](../scripts/dongle.py); a new effect lands in both, with the conf line that builds it and an entry here, in one PR. Two or more names draw together; the daily effect (t-2d9r) is one press effect at a time, the [[layer keys]] never in the rotation and only by hand with it (`effect dart layer-keys`), since over a press effect the layer's keys share the frame's cap and dim while it draws (t-gwsw, the user's choice on 2026-11-02).
+- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_EFFECT_LIST` ([`src/effect.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.h); bits 7 and 9 are no effect's, so `layer-keys` is bit 8 and `heatmap` bit 10, the line above the layer keys, which stay the last line), and the names alone, in its order, `EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py); a new effect lands in both, with the conf line that builds it and an entry here, in one PR. Two or more names draw together; the daily effect (t-2d9r) is one press effect at a time, the [[layer keys]] never in the rotation and only by hand with it (`effect dart layer-keys`), since over a press effect the layer's keys share the frame's cap and dim while it draws (t-gwsw, the user's choice on 2026-11-02).
 - The line on the dongle's port and its replies (`effect ok …`, `effect …`, `effect none`, `effect error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c); the storage, the behavior and the resend: its [`src/effect.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.c); the drawing: its `src/keys.c`.
-- The daily effect (t-2d9r): `python3 scripts/dongle.py effect --daily` picks the press effect of the day, the eight (every effect but the [[layer keys]], which alone light nothing for a press: `DAILY_EFFECTS` in [`scripts/dongle.py`](../scripts/dongle.py)) in `EFFECTS`' order at the local date's ordinal (`date.toordinal()`) modulo eight, without a colour, so the same date names the same effect on any machine and no state is kept; the LaunchAgent in the user's dotfiles sends it every morning as the stage after the daily [[palette]] (a morning whose swap or palette failed changes neither), so the halves draw a new effect each day in that day's sprite's colours. The layer keys join only by hand, `effect <name> layer-keys`, for that day (t-gwsw's layering).
+- The daily effect (t-2d9r): `python3 scripts/dongle.py effect --daily` picks the press effect of the day, the eight (every effect but the [[layer keys]], which alone light nothing for a press: `DAILY_EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py)) in `EFFECTS`' order at the local date's ordinal (`date.toordinal()`) modulo eight, without a colour, so the same date names the same effect on any machine and no state is kept; the LaunchAgent in the user's dotfiles sends it every morning as the stage after the daily [[palette]] (a morning whose swap or palette failed changes neither), so the halves draw a new effect each day in that day's sprite's colours. The layer keys join only by hand, `effect <name> layer-keys`, for that day (t-gwsw's layering).
 - **Don't call it:** animation, lighting mode, RGB effect, underglow effect (ZMK's underglow is off on every target), 光り方, エフェクト設定
 
 ### thin ring
@@ -471,11 +473,11 @@ presses a second over the last two seconds, both halves' presses counted, and
 return to their own speed within a couple of seconds of the typing slowing; the
 speed changes smoothly and a ring in flight bends, never jumps; the [[heatmap]]
 and the [[layer keys]] keep their own time ([[zmk-vfx-lantern]]'s
-`CONFIG_LANTERN_TEMPO`, its `src/keys.c`; `config/imprint_left.conf` builds it).
+`CONFIG_LANTERN_TEMPO`, its `src/hits.c`; `config/imprint_left.conf` builds it).
 - The pick: `python3 scripts/dongle.py tempo on|off` hands the [[Imprint Dongle]] the pick, one state, which it keeps in its settings (`lantern/tempo/mask`) and carries to both halves through the [[behavior]] node `tempo` of [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the [[effect]]'s pick, and resends with the palette after each battery report of a half; `tempo` alone asks (`tempo on`, `tempo off`, `tempo none`).
 - The default: until the Mac's first pick, and whenever the stored pick names neither state, the tempo runs (the module's `CONFIG_LANTERN_TEMPO_DEFAULT`, y).
-- The states and the bit each carries (`on` 0, `off` 1; two bits because an empty mask is no pick): zmk-vfx-lantern's `LANTERN_TEMPO_LIST` ([`src/tempo.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/tempo.h)) and `TEMPOS` in [`scripts/dongle.py`](../scripts/dongle.py). One state a pick (both: `tempo error: on or off, not both`).
-- The line on the dongle's port and its replies (`tempo ok …`, `tempo …`, `tempo none`, `tempo error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c); the storage, the behavior and the resend: its [`src/tempo.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/tempo.c) on the shared [`src/pick.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/pick.c); the speed: its `src/keys.c` (the beats, the last sixteen presses' times).
+- The states and the bit each carries (`on` 0, `off` 1; two bits because an empty mask is no pick): zmk-vfx-lantern's `LANTERN_TEMPO_LIST` ([`src/tempo.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/tempo.h)) and `TEMPOS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py). One state a pick (both: `tempo error: on or off, not both`).
+- The line on the dongle's port and its replies (`tempo ok …`, `tempo …`, `tempo none`, `tempo error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c); the storage, the behavior and the resend: its [`src/tempo.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/tempo.c) on the shared [`src/pick.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/pick.c); the speed: its `src/hits.c` (the beats, the last sixteen presses' times).
 - On hardware 2026-11-02 (t-6ttk; trial images of zmk-vfx-lantern 4d95faf on both halves, the Imprint Dongle unchanged, the pick cross-ring): the user's OK on sight. The pick itself is on hardware from canon's pin bump PR.
 - **Don't call it:** typing speed, velocity, Velocikey (QMK's name for the idea), speed multiplier, 速さ連動, テンポ設定
 
@@ -489,7 +491,7 @@ a second of the [[palette]]'s bands (`CONFIG_LANTERN_INTRO_BANDS`; the pick's
 - The pick: `python3 scripts/dongle.py intro <name>` hands the [[Imprint Dongle]] the pick, one name, which it keeps in its settings and carries to both halves through the [[behavior]] node `intro` of [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the [[effect]]'s pick, and resends with the palette after each battery report of a half; `intro` alone asks (`intro …`, `intro none`).
 - The default: until the Mac's first pick, and whenever the stored pick names an intro not built, a half plays the star waves (`CONFIG_LANTERN_INTRO_DEFAULT_STAR_WAVES`).
 - A key pressed while an intro plays draws no effect; nothing cuts it short.
-- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_INTRO_LIST` ([`src/intro.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/intro.h)) and `INTROS` in [`scripts/dongle.py`](../scripts/dongle.py); a new intro lands in both, with the conf line that builds it and an entry here, in one PR. One intro a pick (two names: `intro error: one intro at a time`).
+- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_INTRO_LIST` ([`src/intro.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/intro.h)) and `INTROS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py); a new intro lands in both, with the conf line that builds it and an entry here, in one PR. One intro a pick (two names: `intro error: one intro at a time`).
 - The line on the dongle's port and its replies (`intro ok …`, `intro …`, `intro none`, `intro error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c); the storage, the behavior and the resend: its [`src/intro.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/intro.c) on the shared [`src/pick.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/pick.c); the playing: its `src/keys.c`, one file an intro under its `src/intros/`.
 - **Don't call it:** boot animation, splash screen, boot light (the module's name for the window the intro fills; not the show), opening (the task's working name), オープニング in English text
 
@@ -550,6 +552,15 @@ Option builds add a suffix to the name (`prospector-sprite.uf2`,
 - The build runs in a container of the Docker image `zmkfirmware/zmk-build-arm` (`ZMK_IMAGE`): call it the Docker image, never "image" alone.
 - **Don't call it:** binary, uf2 artifact (an artifact is the zip a CI run uploads), ファーム本体
 
+### keymap test
+The presses in [`tests/keymap/native_sim.keymap`](../tests/keymap/native_sim.keymap),
+played on ZMK's mock board `native_sim` with the real
+[`config/imprint.keymap`](../config/imprint.keymap) and compared with the
+expected log lines, `tests/keymap/keycode_events.snapshot`
+([`keymap-test.yml`](../.github/workflows/keymap-test.yml); what it does not
+see and how to take a new snapshot: [CLAUDE.md](../CLAUDE.md), Build).
+- **Don't call it:** golden test, keymap simulation, e2e test, キーマップの回帰テスト in English text
+
 ### firmware stamp
 The USB manufacturer string of every [[image]], `ZMK Project (canon <shield>
 <12 hex><variant>)`: a digest of the files this repository feeds that
@@ -604,7 +615,7 @@ The species names CSV the [[sprite sender]]'s config names (`names` in
 `sender.json`) that gives a GIF's number a katakana and an English name, read at
 each run: no generated file. It names the collection's subjects, so it is a clone
 off the user's own repositories, like the collection.
-- The rule for the [[sprite name]]: zmk-vfx-beacon's [`tools/name_dictionary.py`](https://github.com/akira-toriyama/zmk-vfx-beacon/blob/main/tools/name_dictionary.py), and [`assets/sprite-name.py`](../assets/sprite-name.py) copies it.
+- The rule for the [[sprite name]]: zmk-vfx-beacon's [`tools/name_dictionary.py`](https://github.com/akira-toriyama/zmk-vfx-beacon/blob/main/tools/name_dictionary.py), which [`assets/sprite-name.py`](../assets/sprite-name.py) imports from the zmk-vfx-beacon tree the build reads.
 - **Don't call it:** name table, 和名表, species list, lookup file, dictionary alone in prose, 辞書 alone in English text
 
 ### keymap-drawer
