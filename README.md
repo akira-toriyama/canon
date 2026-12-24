@@ -38,8 +38,8 @@ glyph hook install
 config/         ZMK keymap / behaviors / combos / west.yml (must stay at root)
 build.yaml      4 build targets (imprint_left / imprint_right / imprint_dongle + prospector)
 keymap-drawer/  keymap SVG (auto-generated & committed by the draw-keymap CI)
-scripts/        build-zmk.sh (entrypoint), zmk-west.sh, build-scope.sh, stamp.py, flash-*.sh,
-                dongle.py and the files behind its commands, gen-*.py, test_*.py
+scripts/        build-zmk.sh (entrypoint), zmk-west.sh, build-scope.sh, stamp.py, image_diff.py,
+                flash-*.sh, dongle.py and the files behind its commands, gen-*.py, test_*.py
 tests/          the keymap test (ZMK's native_sim) and build-scope.sh's table test
 docs/           commit convention, glossary, pairing recovery
 .github/        CI (build / keymap-test / tools-test / draw / verify-eiji-sync / verify-vkey-sync / commit-lint / shellcheck / release)
