@@ -24,9 +24,11 @@
 # that nothing built.
 #
 # The list holds only what no step of the build job reads. Measured on
-# 2026-12-24 (t-akar): with every tracked file that `unread` passes deleted
-# after the checkout, each of the four images had the sha256 it has with them
-# in place. A new entry takes the same measurement: on a throwaway branch, put
+# 2026-12-24 (t-akar, run 51538769118): with the 68 of 107 tracked files that
+# `unread` passes deleted after the checkout, each of the four images had the
+# sha256 it has with them in place, at the same commits of ZMK, Zephyr and
+# zmk-keyboards and the same digest of the Docker image. A new entry takes
+# the same measurement: on a throwaway branch, put
 #   git ls-files -z | scripts/build-scope.sh unread | xargs -0 rm -f --
 # after the build job's checkout, build with and without that step through
 # workflow_dispatch, and compare the images' sha256.
