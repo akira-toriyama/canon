@@ -50,7 +50,7 @@ jobs:
           # Test-only, never pushes — drop the persisted checkout token. t-yaxa
           persist-credentials: false
 
-      # The next four steps are those of zmk-build.yml, which gives the
+      # The next five steps are those of zmk-build.yml, which gives the
       # reasons. One cache serves both: keep the key and the path the same.
       - name: Clone ZMK @ main
         id: zmk
@@ -69,6 +69,10 @@ jobs:
             optional
           key: west-${{ steps.zmk.outputs.manifest }}
           restore-keys: west-
+
+      - name: Drop a half-restored workspace
+        if: steps.cache.outputs.cache-matched-key == ''
+        run: rm -rf zephyr modules optional
 
       - name: West init + update (ZMK @ main)
         run: scripts/zmk-west.sh update --fetch=smart --fetch-opt=--filter=tree:0

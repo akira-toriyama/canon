@@ -85,6 +85,13 @@ jobs:
           key: west-${{ steps.zmk.outputs.manifest }}
           restore-keys: west-
 
+      # A restore that breaks off is only a warning and leaves some of the files,
+      # and west update puts back no file that is missing. cache-matched-key is
+      # set by a restore that went through, and by nothing else.
+      - name: Drop a half-restored workspace
+        if: steps.cache.outputs.cache-matched-key == ''
+        run: rm -rf zephyr modules optional
+
       # Treeless: commits only, trees and blobs come with the checkout (what
       # ZMK's own workflow fetches). smart: no fetch for a commit that the
       # cache already has; a branch is fetched every time.
