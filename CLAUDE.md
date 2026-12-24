@@ -512,3 +512,5 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   `.github/zizmor.yml`, `.github/dependabot.yml`, `docs/commit-convention.md`. `glyph.toml` came
   from glyph v3's `glyph init --gemoji --v1-window`, carries a hand edit (#197) and has had its v1-acceptance
   window removed: edit it, never regenerate it.
+
+<!-- t-akar: a throwaway line to measure a documents-only pull request -->
