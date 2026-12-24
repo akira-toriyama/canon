@@ -239,7 +239,10 @@ build's INFO level.
 - `&bt BT_CLR`, rejected: `zmk_ble_clear_bonds()` clears the active BLE host
   profile's bond, never a split bond, and the Imprint Dongle has no host profile
   (`ZMK_BLE_PROFILE_COUNT` = `CONFIG_BT_MAX_PAIRED` 2 - 2 peripherals = 0), so it
-  would index the zero-length `profiles[]`. `behavior_bt.c` builds only for the
+  has nothing to clear: the index check of
+  [patches/zmk/ble-profile-index-bounds.patch](../patches/zmk/ble-profile-index-bounds.patch)
+  stops it, and without that patch it would index the zero-length `profiles[]`.
+  `behavior_bt.c` builds only for the
   split central, the Imprint Dongle, which a half's key press reaches only over
   the BLE link that failed.
 
