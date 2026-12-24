@@ -70,13 +70,16 @@
 # `flash-dongle.sh <device>` take, is therefore always a pinned build. The run ends with one line
 # per image (sha256, FLASH and RAM use) and the revisions it built from.
 #
-# Workspace: $ZMK_WS/cfgrepo is the west topdir (manifest config/west.yml). West's
+# Workspace: $ZMK_WS, one for every checkout and one run at a time ($ZMK_WS/.lock:
+# a second run stops at once; a parallel one takes a ZMK_WS of its own).
+# $ZMK_WS/cfgrepo is the west topdir (manifest config/west.yml). West's
 # clones (zmk/, zephyr/, modules/, ...) and build/<name>/ (build.log included)
 # stay between runs; each run syncs config/, patches/, scripts/ and build.yaml
 # into it and clears the per-run inputs .sprite/, .kconfig/ and .modules/.
-# west update runs on the first build, when zmk/app is missing, or with
-# --update. Every build first checks out each own module (the projects
-# `stamp.py pins` lists from config/west.yml) at its pin, those projects only,
+# west update runs on the first build, when zmk/app is missing, after one that
+# did not finish (it leaves cfgrepo/.west-update-started), or with --update.
+# Every build first checks out each own module (the projects `stamp.py pins`
+# lists from config/west.yml) at its pin, those projects only,
 # so a pin bump needs no --update; one a --module replaces too, since the
 # stamp takes the pin's tree id from that clone. The steps inside the
 # container are scripts/zmk-west.sh, which CI runs too.
@@ -93,6 +96,8 @@ cd "$REPO"
 WS="${ZMK_WS:-$HOME/.cache/zmk-canon}"
 IMAGE="${ZMK_IMAGE:-zmkfirmware/zmk-build-arm:stable}"
 CFG="$WS/cfgrepo"
+UPDATE_STARTED="$CFG/.west-update-started"
+CLEAN=0
 FORCE_UPDATE=0
 LOGGING=0
 RESET=0
@@ -125,15 +130,28 @@ die() {
 # A relative path would be this repository's, by the cd above.
 case "$WS" in /*) ;; *) die 2 "ZMK_WS takes an absolute path" ;; esac
 
+# One run at a time on the workspace, whichever checkout it is started from: a
+# second run would put its own tree into the first one's images. The lock is on
+# the descriptor, so it is held while this script or its docker client is alive.
+# flock(2) underneath in both tools: scripts/stamp.py takes the same lock.
+lock_workspace() {
+  local rc=0
+  if ! mkdir -p "$WS" 2>/dev/null || ! exec 9>>"$WS/.lock"; then die 1 "cannot write $WS"; fi
+  if command -v lockf >/dev/null; then
+    lockf -s -t 0 9 || rc=$?
+    if [ "$rc" -eq 75 ]; then die 1 "another build-zmk.sh or stamp.py uses $WS"; fi
+  else
+    flock -n 9 || rc=$?
+    if [ "$rc" -eq 1 ]; then die 1 "another build-zmk.sh or stamp.py uses $WS"; fi
+  fi
+  [ "$rc" -eq 0 ] || die 1 "cannot lock $WS/.lock"
+}
+
 while [ $# -gt 0 ]; do
   arg="$1"
   shift
   case "$arg" in
-    --clean)
-      echo "removing the workspace $CFG"
-      rm -rf "$CFG"
-      exit 0
-      ;;
+    --clean) CLEAN=1 ;;
     --update) FORCE_UPDATE=1 ;;
     --logging) LOGGING=1 ;;
     --reset) RESET=1 ;;
@@ -156,6 +174,19 @@ while [ $# -gt 0 ]; do
     *) ARGS+=("$arg") ;;
   esac
 done
+
+if [ "$CLEAN" -eq 1 ]; then
+  if [ ! -d "$CFG" ]; then
+    echo "no workspace at $CFG"
+    exit 0
+  fi
+  lock_workspace
+  echo "removing the workspace $CFG"
+  # .lock stays: a run that has opened a deleted one locks it beside the next
+  # run, which makes and locks its own.
+  rm -rf "$CFG"
+  exit 0
+fi
 
 # A reset image only erases the settings: logging adds nothing to it, and the
 # prospector has no settings to reset (zmk-vfx-beacon: CONFIG_ZMK_BLE=n).
@@ -232,7 +263,6 @@ for i in ${MODULE_DIRS[@]+"${!MODULE_DIRS[@]}"}; do
   [ -z "$(module_index "$name")" ] || die 2 "--module: two checkouts of $name"
   MODULE_DIRS[i]="$dir"
   MODULE_NAMES+=("$name")
-  MODULE_REVS+=("$(git -C "$dir" describe --always --dirty 2>/dev/null || echo 'no git revision')")
   # Kconfig quotes the value it was given for an undefined symbol, and the
   # sprite's name is private: a zmk-vfx-beacon before 0a64fc9 (or one that renamed
   # the symbol) would print it on the way to failing.
@@ -357,6 +387,8 @@ if ! docker info >/dev/null 2>&1; then
   die 1 "the Docker daemon is not running (open -a Docker)"
 fi
 
+lock_workspace
+
 # Only the build's inputs: west's clones and build/ share this topdir. --delete
 # drops a file removed from the repository, which the build would still read.
 mkdir -p "$CFG"
@@ -385,21 +417,29 @@ if [ ${#KCONFIG[@]} -gt 0 ]; then
   printf '%s\n' "${KCONFIG[@]}" >"$CFG/.kconfig/extra.conf"
 fi
 # What the tree's .gitignore files name is no module source: images, the sprite
-# sender's .build/ and app, a GIF left in the clone.
+# sender's .build/ and app, a GIF left in the clone. The revision is taken with
+# the copy, so that it names the tree the image is built from.
 for i in ${MODULE_DIRS[@]+"${!MODULE_DIRS[@]}"}; do
+  MODULE_REVS+=("$(git -C "${MODULE_DIRS[$i]}" describe --always --dirty 2>/dev/null || echo 'no git revision')")
   mkdir -p "$CFG/.modules/${MODULE_NAMES[$i]}"
   rsync -a --exclude '/.git' --exclude '/.claude/' --filter ':- .gitignore' "${MODULE_DIRS[$i]}/" "$CFG/.modules/${MODULE_NAMES[$i]}/"
 done
 
+# West clones zmk first, so zmk/app is there long before an update is done.
 NEED_UPDATE=0
-if [ ! -d "$CFG/.west" ] || [ ! -d "$CFG/zmk/app" ] || [ "$FORCE_UPDATE" -eq 1 ]; then
+UPDATE_NOTE="no (cached; --update forces it)"
+if [ -e "$UPDATE_STARTED" ]; then
   NEED_UPDATE=1
+  UPDATE_NOTE="yes (the last one did not finish)"
+elif [ ! -d "$CFG/.west" ] || [ ! -d "$CFG/zmk/app" ] || [ "$FORCE_UPDATE" -eq 1 ]; then
+  NEED_UPDATE=1
+  UPDATE_NOTE="yes"
 fi
 
 echo "=========================================="
 echo " workspace   : $CFG"
 echo " docker image: $IMAGE"
-echo " west update : $([ "$NEED_UPDATE" -eq 1 ] && echo yes || echo 'no (cached; --update forces it)')"
+echo " west update : $UPDATE_NOTE"
 for i in ${OWN_NAMES[@]+"${!OWN_NAMES[@]}"}; do
   j="$(module_index "${OWN_NAMES[$i]}")"
   if [ -n "$j" ]; then
@@ -426,13 +466,19 @@ for row in "${TARGETS[@]}"; do
 done
 echo "=========================================="
 
-# One container per step; scripts/zmk-west.sh sets each one up.
+# One container per step; scripts/zmk-west.sh sets each one up. --init and the
+# process group: without them bash, as process 1, ignores Ctrl-C, and a third one
+# ends the docker client (and the lock) but not the container.
 in_container() {
-  docker run --rm -v "$CFG:/workspace" -w /workspace -e ZEPHYR_BASE=/workspace/zephyr \
+  docker run --rm --init -e TINI_KILL_PROCESS_GROUP=1 -v "$CFG:/workspace" -w /workspace -e ZEPHYR_BASE=/workspace/zephyr \
     "$IMAGE" scripts/zmk-west.sh "$@"
 }
 
-if [ "$NEED_UPDATE" -eq 1 ]; then in_container update; fi
+if [ "$NEED_UPDATE" -eq 1 ]; then
+  touch "$UPDATE_STARTED"
+  in_container update
+  rm -f "$UPDATE_STARTED"
+fi
 # Also a module a --module stands in for: the build takes the copy, but the
 # stamp takes the pin's tree id from the clone, which a fresh pin lacks.
 if [ ${#OWN_NAMES[@]} -gt 0 ]; then in_container pin "${OWN_NAMES[@]}"; fi
