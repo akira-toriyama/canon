@@ -50,8 +50,39 @@ jobs:
           # Test-only, never pushes — drop the persisted checkout token. t-yaxa
           persist-credentials: false
 
+      # The next five steps are those of zmk-build.yml, which gives the
+      # reasons. One cache serves both: keep the key and the path the same.
+      - name: Clone ZMK @ main
+        id: zmk
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=tree:0 https://github.com/zmkfirmware/zmk zmk
+          echo "manifest=$(sha256sum zmk/app/west.yml | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Zephyr and the modules
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &west-cache |
+            zephyr
+            modules
+            optional
+          key: west-${{ steps.zmk.outputs.manifest }}
+          restore-keys: west-
+
+      - name: Drop a half-restored workspace
+        if: steps.cache.outputs.cache-matched-key == ''
+        run: rm -rf zephyr modules optional
+
       - name: West init + update (ZMK @ main)
-        run: scripts/zmk-west.sh update --fetch-opt=--filter=tree:0
+        run: scripts/zmk-west.sh update --fetch=smart --fetch-opt=--filter=tree:0
+
+      - name: Save Zephyr and the modules
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *west-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       # The keymap's &vkey is a behavior that a patch adds.
       - name: Apply out-of-tree patches (zmk, zephyr)
