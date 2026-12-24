@@ -66,7 +66,7 @@ manifest:
     # after a merge there.
     - name: zmk-vfx-lantern
       remote: akira-toriyama
-      revision: 03a2daf83b8ed815703e4b1f0fa4de4c9921fd79
+      revision: 46a208ed7ce6c9500492d1cb5e9e15c05f108d90
       path: modules/zmk-vfx-lantern
   self:
     path: config
