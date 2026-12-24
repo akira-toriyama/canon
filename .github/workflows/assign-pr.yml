@@ -1,7 +1,9 @@
 name: Assign PR
 
-# A PR Dependabot opens stays unassigned unless someone else reopens it: the
-# job skips Dependabot's runs, and the fleet-managed .github/dependabot.yml
+# A fork's pull request runs with a read-only GITHUB_TOKEN whatever
+# `permissions` grants, so the job skips it rather than fail its check. A PR
+# Dependabot opens stays unassigned unless someone else reopens it: the job
+# skips Dependabot's runs, and the fleet-managed .github/dependabot.yml
 # (never edited here) sets no assignees.
 on:
   pull_request:
@@ -12,7 +14,7 @@ permissions:
 
 jobs:
   assign:
-    if: github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Assign maintainer
