@@ -1,8 +1,8 @@
 diff --git a/app/src/ble.c b/app/src/ble.c
-index 51b172b9..8659ad6d 100644
+index 7ef4157a..80d4096c 100644
 --- a/app/src/ble.c
 +++ b/app/src/ble.c
-@@ -562,6 +562,11 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
+@@ -591,6 +591,11 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
          LOG_DBG("Security changed: %s level %u", addr, level);
      } else {
          LOG_ERR("Security failed: %s level %u err %d", addr, level, err);
