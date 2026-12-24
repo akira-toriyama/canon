@@ -168,7 +168,7 @@ cmd_build() {
     -DSHIELD="$shield" -DZMK_CONFIG="$TOP/config" \
     -DCONFIG_USB_DEVICE_MANUFACTURER="\"$stamp\"" "$@" 2>&1 | tee "$dir/build.log"
   python3 scripts/stamp.py verify "$dir" "$board" "$shield" -- "$suffix" | tee -a "$dir/build.log"
-  echo "=== DONE $shield$suffix"
+  echo "=== ENDED $shield$suffix"
 }
 
 [ $# -ge 1 ] || usage
