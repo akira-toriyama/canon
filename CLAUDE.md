@@ -89,6 +89,7 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   to main that moves the version upserts a rolling draft (`release.yml`) with the `ASSETS`
   allowlist's images, tagged when published by hand; a new build.yaml target joins `ASSETS`, or the
   draft job fails.
+  A script, workflow or action that the build comes to call leaves `unread()`'s list in the same PR.
 - The keymap test (`keymap-test.yml`, `tests/keymap/`): ZMK's `native_sim` build of
   `config/imprint.keymap` plays the presses `native_sim.keymap` lists and compares the log lines
   `events.patterns` picks with `keycode_events.snapshot`. It runs when `config/`, `patches/`,

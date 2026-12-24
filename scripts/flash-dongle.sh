@@ -8,7 +8,7 @@
 #      dongle's USB product string; and the file name agrees. Then find the
 #      one USB device that is that target (by its stamp, or a dongle by its
 #      product string), its USB location, serial and /dev/cu.* port
-#      (scripts/dongle.py holds the names and the ioreg lookups)
+#      (scripts/usb_devices.py holds the names and the ioreg lookups)
 #   2. set that port to 1200 baud (stty) → the firmware reboots into the UF2
 #      bootloader (CONFIG_BEACON_BOOTLOADER_ON_1200_BAUD, zmk-vfx-beacon; on the
 #      halves since config/cdc_acm_port.dtsi, after #263 of 2026-10-19)

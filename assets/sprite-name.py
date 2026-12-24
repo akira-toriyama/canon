@@ -18,7 +18,8 @@ both ends, the first letter upper-cased ("my sprite.gif" -> "My sprite"), cut to
 the bytes a sprite pack's name holds and trimmed again. So `<number>.gif` then
 shows the number. At those last two the sender's daily run sends nothing (a CSV
 it cannot read skips the day, exit 1; a CSV the tool rejects is a config error
-like the unusable `names`, exit 2), where a build falls back and says so. Only
+like a `names` that is no path, exit 2; a config without `names` is none, and
+the number is the name), where a build falls back and says so. Only
 `names` is read: a config the sender refuses for another key (`front`, `state`,
 `back`, `range`, `device`, or a key it does not know) still gives the name
 dictionary's name, with no word of the refusal.
