@@ -83,7 +83,7 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   main's only build) call the local reusable `zmk-build.yml`, not ZMK's `build-user-config.yml`,
   which applies no patches (`&vkey` would not resolve) and could run only at a SHA (fleet zizmor
   policy). Keep the job id `build` and the job name: they form the required checks
-  `build / Build (<board>, <shield>)`. On a PR that changes no file the build reads, these jobs pass
+  `build / Build (<board>, <shield>)`. On a PR to main that changes no file the build reads, these jobs pass
   with their steps skipped: `scripts/build-scope.sh` lists the files that no build reads (its header;
   its table test: `tests/build-scope.test.sh`), and a file it does not list builds. Release: a push
   to main that moves the version upserts a rolling draft (`release.yml`) with the `ASSETS`
