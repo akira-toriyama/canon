@@ -91,10 +91,35 @@ jobs:
             exit "$status"
           fi
           tag="$(jq -r .tag "$RUNNER_TEMP/verdict.json")"
+          action="$(jq -r .action "$RUNNER_TEMP/verdict.json")"
           jq -r .body "$RUNNER_TEMP/verdict.json" > RELEASE_NOTES.md
-          echo "release=true" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag"     >> "$GITHUB_OUTPUT"
-          echo "verdict: $tag (draft $(jq -r .action "$RUNNER_TEMP/verdict.json"))"
+          {
+            echo "release=true"
+            echo "tag=$tag"
+            echo "action=$action"
+          } >> "$GITHUB_OUTPUT"
+          echo "verdict: $tag (draft $action)"
+
+      # glyph has just written this push's notes and target over the draft, so
+      # every image on it is an earlier push's. They come off here, and the
+      # draft job attaches this push's: when a build fails, the draft is left
+      # without images, never with older ones under these notes. A draft glyph
+      # has just created has none. TAG is never a published release's: glyph
+      # refuses a next version at or under one (its published floor).
+      - name: Detach the earlier firmware from the rolling DRAFT
+        if: steps.verdict.outputs.release == 'true' && steps.verdict.outputs.action != 'create' && github.event.inputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.verdict.outputs.tag }}
+        run: |
+          set -euo pipefail
+          attached="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          while IFS= read -r a; do
+            [ -z "$a" ] && continue
+            gh release delete-asset "$TAG" "$a" --yes
+            echo "detached the earlier $a from draft $TAG"
+          done <<<"$attached"
 
       # The draft job copies the notes on every run, but only a dry run shows
       # them: glyph writes the draft's body itself.
@@ -115,6 +140,8 @@ jobs:
 
   draft:
     needs: [version, build]
+    # Skipped when any build failed: a release carries every image of
+    # build.yaml or none, and the version job has taken the earlier ones off.
     if: needs.version.outputs.release == 'true'
     # Seconds of work; the default limit is six hours.
     timeout-minutes: 10
@@ -180,25 +207,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The prune below relies on VERSION being the draft's intended tag: glyph
-      # refuses a next version at or under a published release (its published
-      # floor).
       - name: Attach firmware to the rolling DRAFT
         if: github.event.inputs.dry_run != 'true'
         run: |
           set -euo pipefail
           read -ra assets <<<"$ASSETS"
           gh release upload "$VERSION" "${assets[@]/#/out/}" --clobber
-          # --clobber replaces assets of the same name but keeps the others
-          # (an old image of a target no longer listed), which publishing the
-          # draft would make public: delete them every time.
-          while IFS= read -r a; do
-            [ -z "$a" ] && continue
-            case " $ASSETS " in *" $a "*) continue ;; esac
-            echo "::notice::Deleting $a from draft $VERSION: not in the release asset list"
-            gh release delete-asset "$VERSION" "$a" --yes
-          done < <(gh release view "$VERSION" --json assets --jq '.assets[].name')
-
           url="$(gh release view "$VERSION" --json url --jq .url)"
           echo "::notice::Firmware attached to draft release ${VERSION} (not published, no tag yet). Review it, then publish by hand: ${url}"
           {
