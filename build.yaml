@@ -15,3 +15,4 @@ include:
     shield: imprint_dongle
   - board: xiao_ble/nrf52840/zmk
     shield: prospector
+# t-akar: a throwaway line to measure a pull request that changes one file the build reads
