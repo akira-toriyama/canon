@@ -38,7 +38,7 @@ manifest:
     # scripts/build-zmk.sh checks it out at this pin before every build.
     - name: zmk-vfx-beacon
       remote: akira-toriyama
-      revision: 0c7a653f0d11669ea2211eb1074cf73ec0909be7
+      revision: 30caa99ddd11230d1e770370ce52ba11eac325c6
       path: modules/zmk-vfx-beacon
     # zmk-vfx-lantern (own module): the halves' key LEDs, lit only while USB
     # powers the half and it is in use (CONFIG_ZMK_IDLE_TIMEOUT without a key
@@ -66,7 +66,7 @@ manifest:
     # after a merge there.
     - name: zmk-vfx-lantern
       remote: akira-toriyama
-      revision: ea671482e9f9c550d4adc4f3dc607d7e804bd292
+      revision: 94b6de8355d479c177e43a1bd2abb9e3c9115569
       path: modules/zmk-vfx-lantern
   self:
     path: config
