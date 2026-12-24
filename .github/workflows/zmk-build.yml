@@ -220,7 +220,7 @@ jobs:
           fi
           scripts/zmk-west.sh patch
           scripts/zmk-west.sh build "$BOARD" "$SHIELD" ""
-          python3 "$work/image_diff.py" "$SHIELD" "$BASE_REF (${base:0:7})" "build/$SHIELD" "$work/head" | tee -a "$GITHUB_STEP_SUMMARY"
+          false; python3 "$work/image_diff.py" "$SHIELD" "$BASE_REF (${base:0:7})" "build/$SHIELD" "$work/head" | tee -a "$GITHUB_STEP_SUMMARY"
           projects > "$work/projects.base"
           if ! diff "$work/projects.base" "$work/projects.head" > "$work/projects.diff"; then
             { echo "west projects, \`<\` $BASE_REF and \`>\` this pull request:"; echo '```'; grep '^[<>]' "$work/projects.diff"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
