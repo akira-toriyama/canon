@@ -62,10 +62,45 @@ jobs:
           # Build-only, never pushes — drop the persisted checkout token. t-yaxa
           persist-credentials: false
 
+      # ZMK first and alone: its manifest names Zephyr and most modules, and so
+      # the cache. The update below moves this clone like every other project.
+      - name: Clone ZMK @ main
+        id: zmk
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=tree:0 https://github.com/zmkfirmware/zmk zmk
+          echo "manifest=$(sha256sum zmk/app/west.yml | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      # For speed alone: the update below brings an older workspace, or none,
+      # to the same commits. keymap-test.yml shares the cache, so its key and
+      # path are these.
+      - name: Restore Zephyr and the modules
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &west-cache |
+            zephyr
+            modules
+            optional
+          key: west-${{ steps.zmk.outputs.manifest }}
+          restore-keys: west-
+
       # Treeless: commits only, trees and blobs come with the checkout (what
-      # ZMK's own workflow fetches).
+      # ZMK's own workflow fetches). smart: no fetch for a commit that the
+      # cache already has; a branch is fetched every time.
       - name: West init + update (ZMK @ main)
-        run: scripts/zmk-west.sh update --fetch-opt=--filter=tree:0
+        run: scripts/zmk-west.sh update --fetch=smart --fetch-opt=--filter=tree:0
+
+      # Before the patches go on: update takes off only a patch that patches/
+      # still holds, so a patched tree in the cache would outlive its patch.
+      # main only: every pull request can read main's cache, and nothing else
+      # can read a pull request's.
+      - name: Save Zephyr and the modules
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *west-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Apply out-of-tree patches (zmk, zephyr)
         run: scripts/zmk-west.sh patch
