@@ -20,12 +20,18 @@ jobs:
   # in build-zmk.sh, through the same `zmk-west.sh pairs`.
   matrix:
     runs-on: ubuntu-latest
+    # Seconds of work; the default limit is six hours.
+    timeout-minutes: 5
     outputs:
       include: ${{ steps.gen.outputs.include }}
+      build: ${{ steps.scope.outputs.build }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Reads build.yaml only, never pushes — drop the checkout token. t-yaxa
+          # A pull request's merge commit and both its parents, which
+          # build-scope.sh compares.
+          fetch-depth: 2
+          # Reads the checkout only, never pushes — drop the checkout token. t-yaxa
           persist-credentials: false
       - id: gen
         name: Derive build matrix from build.yaml
@@ -35,9 +41,36 @@ jobs:
           echo "include=$include" >> "$GITHUB_OUTPUT"
           echo "matrix: $include"
 
+      # `false` only for a pull request to main that changes no file the build
+      # reads; the script gives the rule and writes the reason to the run's
+      # summary.
+      - id: scope
+        name: Decide whether to build
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          SHA: ${{ github.sha }}
+        run: scripts/build-scope.sh
+
+  # When the matrix job's `build` is `false`, every job below still runs and
+  # passes with its build steps skipped, because the main ruleset requires each
+  # one's check:
+  # - a workflow that `paths` filters out reports no check, and the pull
+  #   request waits for it forever
+  #   (https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks);
+  # - a job-level `if` is evaluated before the matrix is applied
+  #   (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idif):
+  #   the run reports one skipped check under the job's name as it is written
+  #   below, expression and all, and none with a target's name (run
+  #   51541689593, 2026-12-24).
+  # Each build step asks `!= 'false'`, so that an output that is missing builds.
   build:
     needs: matrix
     runs-on: ubuntu-latest
+    # The longest of sixteen jobs took 283 s, the one that saved the cache
+    # (2026-12-24). west sets no limit on a fetch, and the default limit is
+    # six hours.
+    timeout-minutes: 20
     # The image ZMK's own workflow builds in, and build-zmk.sh's default
     # (ZMK_IMAGE): change both together.
     container:
@@ -57,7 +90,12 @@ jobs:
       BOARD: ${{ matrix.board }}
       SHIELD: ${{ matrix.shield }}
     steps:
+      - name: Nothing to build
+        if: needs.matrix.outputs.build == 'false'
+        run: echo "The pull request changes no file that the build reads (scripts/build-scope.sh), so this job builds nothing."
+
       - uses: actions/checkout@v7
+        if: needs.matrix.outputs.build != 'false'
         with:
           # Build-only, never pushes — drop the persisted checkout token. t-yaxa
           persist-credentials: false
@@ -66,6 +104,7 @@ jobs:
       # the cache. The update below moves this clone like every other project.
       - name: Clone ZMK @ main
         id: zmk
+        if: needs.matrix.outputs.build != 'false'
         run: |
           set -euo pipefail
           git clone --quiet --filter=tree:0 https://github.com/zmkfirmware/zmk zmk
@@ -76,6 +115,7 @@ jobs:
       # path are these.
       - name: Restore Zephyr and the modules
         id: cache
+        if: needs.matrix.outputs.build != 'false'
         uses: actions/cache/restore@v6
         with:
           path: &west-cache |
@@ -89,13 +129,14 @@ jobs:
       # and west update puts back no file that is missing. cache-matched-key is
       # set by a restore that went through, and by nothing else.
       - name: Drop a half-restored workspace
-        if: steps.cache.outputs.cache-matched-key == ''
+        if: needs.matrix.outputs.build != 'false' && steps.cache.outputs.cache-matched-key == ''
         run: rm -rf zephyr modules optional
 
       # Treeless: commits only, trees and blobs come with the checkout (what
       # ZMK's own workflow fetches). smart: no fetch for a commit that the
       # cache already has; a branch is fetched every time.
       - name: West init + update (ZMK @ main)
+        if: needs.matrix.outputs.build != 'false'
         run: scripts/zmk-west.sh update --fetch=smart --fetch-opt=--filter=tree:0
 
       # Before the patches go on: update takes off only a patch that patches/
@@ -103,16 +144,18 @@ jobs:
       # main only: every pull request can read main's cache, and nothing else
       # can read a pull request's.
       - name: Save Zephyr and the modules
-        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.matrix.outputs.build != 'false' && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: *west-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Apply out-of-tree patches (zmk, zephyr)
+        if: needs.matrix.outputs.build != 'false'
         run: scripts/zmk-west.sh patch
 
       - name: Build firmware
+        if: needs.matrix.outputs.build != 'false'
         run: |
           set -euo pipefail
           scripts/zmk-west.sh build "$BOARD" "$SHIELD" ""
@@ -121,6 +164,7 @@ jobs:
       # One artifact per shield, named after it: release.yml collects
       # dist/<shield>/<shield>.uf2.
       - name: Upload firmware artifact
+        if: needs.matrix.outputs.build != 'false'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.shield }}

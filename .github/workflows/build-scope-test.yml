@@ -1,0 +1,39 @@
+name: Build scope
+
+# The table test of scripts/build-scope.sh, the rule by which a pull request's
+# build jobs pass without building. A wrong skip is silent, since those jobs
+# are the required checks, so the rule changes only together with its table.
+# Not a required check itself: the paths filter skips a pull request that
+# touches none of the files, and a required check would stay pending there.
+on:
+  # push only on main: a PR branch is checked once, through pull_request.
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-scope.sh"
+      - "tests/build-scope.test.sh"
+      - ".github/workflows/build-scope-test.yml"
+  pull_request:
+    paths:
+      - "scripts/build-scope.sh"
+      - "tests/build-scope.test.sh"
+      - ".github/workflows/build-scope-test.yml"
+  workflow_dispatch:
+
+# Explicit, or the fleet zizmor gate fails on the default token permissions
+# (excessive-permissions).
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Seconds of work; the default limit is six hours.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Test-only, never pushes — drop the persisted checkout token. t-yaxa
+          persist-credentials: false
+      - name: Run the table
+        run: tests/build-scope.test.sh
