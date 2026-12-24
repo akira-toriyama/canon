@@ -38,10 +38,10 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   (`app/boards/post_boards_shields.cmake`). [build.yaml](build.yaml): the only list of build targets.
   `patches/zmk/`, `patches/zephyr/`: applied before every build; their READMEs give reasons and PRs.
 - `scripts/`: each header documents its flags and contracts; `flash-impl.sh` is the body of
-  `flash-watch.sh` / `flash-reset.sh`, and `dongle.py` holds the arguments over one file a concern (its
-  header lists them). Build, Debugging and Invariants below place every other script. The tests
-  (`test_*.py`) need no device: `python3 -m unittest discover -s scripts` (CI: `tools-test.yml`, on
-  macOS's `/usr/bin/python3` and on Ubuntu).
+  `flash-watch.sh` / `flash-reset.sh`. `dongle.py` parses the arguments, and the code of each command
+  is in a file beside it (its header lists them). Build, Debugging and Invariants below place every
+  other script. The tests (`test_*.py`) need no device: `python3 -m unittest discover -s scripts`
+  (CI: `tools-test.yml`, on macOS's `/usr/bin/python3` and on Ubuntu).
 - `tests/keymap/`: the keymap test (Build, below).
 - [docs/recovery.md](docs/recovery.md): pairing recovery, new-unit provisioning. The glossary also
   builds the glossary site (`glossary.yml`): keep its entry format. [assets/README.md](assets/README.md):
@@ -291,10 +291,10 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
       after each battery report of a half, the first of which follows every reconnection (ZMK
       4dd95d78 raises no central-side connection event), so a half that was away gets them all
       when it is back; a half writes NVS only for a changed palette or pick. A disconnection counts
-      as a report of 0, so each one can add up to six `Source not connected` errors to the dongle's
-      log, the resend ZMK drops: no fault. A reply's `ok` says the dongle stored and queued, not
-      that a half has it: a palette set of any count (the slots
-      not sent are cleared to black, which the halves show as slot 0), or a resend, queues three
+      as a report of 0 too (the module's `src/palette.c`): ZMK drops that resend to the absent half
+      with up to six `Source not connected` lines in the dongle's log, which are no fault. A reply's
+      `ok` says the dongle stored and queued, not that a half has it: a palette set of any count (the
+      slots not sent are cleared to black, which the halves show as slot 0), or a resend, queues three
       split invocations a half (two slots each), and each pick one more, so
       `config/imprint_dongle.conf` sets `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` (six
       a half, both halves resent at once; ZMK's default 5: a put into a full queue waits 100 ms for
