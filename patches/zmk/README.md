@@ -98,6 +98,9 @@ not where it uses `active_profile`:
 - `zmk_ble_prof_next()` and `zmk_ble_prof_prev()` (`&bt BT_NXT`, `BT_PRV`)
   take the index modulo the count, 0.
 - `zmk_ble_active_profile_conn()` reads the same 7 bytes.
+- `pairing_allowed_for_current_profile()` compares them with the address of a
+  BLE host that asks to pair, only in a build with
+  `CONFIG_BT_SMP_ALLOW_UNAUTH_OVERWRITE`, which canon leaves off.
 
 Of these the Imprint Dongle runs the first only. Its keymap binds no `&bt`,
 and the image holds none of `zmk_ble_clear_bonds()`, `zmk_ble_prof_next()` and
@@ -126,11 +129,13 @@ without it with 16 (10 `-Warray-bounds`, 4 `-Wstringop-overread`, 2
 `-Wdiv-by-zero`). The patched image takes 176 B less FLASH and the same RAM.
 Its `connected()` compares the peer's address with `bt_addr_le_none`, its
 `zmk_ble_active_profile_conn()` returns `NULL` without a call, and it holds no
-`profiles` symbol. No device has run the patched image.
+`profiles` symbol. On 2026-12-27 the image of canon 2207058, which has the
+patch, ran on two Imprint Dongles: both halves of each keyboard connected and
+typed over USB. Connecting a BLE host, which runs the comparison in
+`is_conn_active_profile()`, was not tried.
 
-Upstream: not submitted (2026-12-24). zmk@main 603bc3c7 has the same uses, and
-a search of zmkfirmware/zmk for `ZMK_BLE_PROFILE_COUNT` found no issue or pull
-request about them.
+Upstream: [zmk#3600](https://github.com/zmkfirmware/zmk/pull/3600) (this
+diff), open since 2026-12-27.
 
 ### security-changed-auto-unpair.patch
 
@@ -328,9 +333,9 @@ not depend on that happening.
 
 ## When an upstream PR merges
 
-- A fix upstream for the uses ble-profile-index-bounds.patch checks (no PR on
-  2026-12-24): delete the patch, which sets no option, and regenerate
-  security-changed-auto-unpair.patch against the `ble.c` that is left.
+- zmk#3600: delete ble-profile-index-bounds.patch, which sets no option, and
+  regenerate security-changed-auto-unpair.patch against the `ble.c` that is
+  left.
 - zmk#3385: delete security-changed-auto-unpair.patch and set
   `CONFIG_ZMK_BLE_AUTO_UNPAIR_ON_KEY_MISSING=y` in config/imprint_dongle.conf.
 - zmk#3384: delete usb-hid-prime-on-ready.patch, set
