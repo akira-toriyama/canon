@@ -18,7 +18,7 @@
 # the names and the ioreg and df lookups to the plumbing subcommands and parses
 # their US-separated fields, so those fields are a contract with it. `check`'s
 # lines and --json are a contract with the daily check in dotfiles (canon
-# CLAUDE.md, Invariants). dotfiles' canon-dongle wrapper runs this file from an
+# CLAUDE.md, "不変条件"). dotfiles' canon-dongle wrapper runs this file from an
 # archive of origin/main's scripts/: every module it imports lives in this
 # directory.
 #

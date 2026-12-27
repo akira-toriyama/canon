@@ -193,7 +193,7 @@ half's battery level to the host: usage page `0xFF31`, Report ID `0x21`,
 - `source`: the split peripheral's slot index, 0 or 1, which a half keeps through reboots, reconnects and its own erase (derived from source), until the Imprint Dongle's NVS reset (how a half gets its slot and which half holds which: [docs/recovery.md](recovery.md#slot-order)).
 - `level`: 0..100 percent. The `0` that ZMK raises when a half disconnects passes through unfiltered; the [[host bridge]] (chord), not the firmware, tells a disconnect from 0 %.
 - Implementation: [`patches/zmk/vkey-report.patch`](../patches/zmk/vkey-report.patch), the same `0xFF31` collection and the same patch as [[vkey]] (why one patch: [`patches/zmk/README.md`](../patches/zmk/README.md)). Enabled by `CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_{FETCHING,HID}=y` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf).
-- Measuring: [CLAUDE.md](../CLAUDE.md), Debugging and device operations.
+- Measuring: [CLAUDE.md](../CLAUDE.md), "デバッグと装置の操作".
 - **Don't call it:** BAS, battery service, battery notification, 電池通知, 残量通知, バッテリーレポート
 
 ### status advertisement
@@ -296,7 +296,7 @@ each pin's tree id, every build checks each clone out at its pin, and
 `./scripts/build-zmk.sh --module <dir>` builds a local tree in place of one (the
 [[image]] carries `-beacon`, `-lantern`: the name without `zmk-vfx-`).
 - Their names follow ZMK's module rule `zmk-<type>-<description>`, type `vfx`; `zephyr/module.yml`'s name, the repository and the west project and path are the same name (t-g1p7, 2026-11-09).
-- A third needs no script change, only its project written like the two ([CLAUDE.md](../CLAUDE.md), Invariants).
+- A third needs no script change, only its project written like the two ([CLAUDE.md](../CLAUDE.md), "不変条件").
 - **Don't call it:** custom module, private module, third-party module (ZMK's and Cyboard's are upstream and not own), 自作モジュール
 
 ### zmk-vfx-lantern
@@ -311,7 +311,7 @@ ZMK's idle state (`CONFIG_ZMK_IDLE_TIMEOUT`) for the half's own keys; the other
 half's reach it through the [[Imprint Dongle]]'s relay and the module's wake
 (`CONFIG_LANTERN_WAKE_ON_HIT`). Each half lights from its own port.
 - Pinned by commit in [`config/west.yml`](../config/west.yml), like zmk-vfx-beacon. canon's side: [`config/lantern_rail.dtsi`](../config/lantern_rail.dtsi) (the disabled `EXT_POWER` node, the hog, the `lantern,rail` node), [`config/lantern_keys.dtsi`](../config/lantern_keys.dtsi) (the key LEDs' strip and the [[palette]] slot each key shows; each half's overlay adds the key under each LED in chain order and the strip's length) and the idle line of [`config/imprint_left.conf`](../config/imprint_left.conf) / [`config/imprint_right.conf`](../config/imprint_right.conf); the Imprint Dongle builds the module's [[palette]], pick, hit and layer sides (the behaviors, the port, the resend, the relay to the halves), the Prospector Dongle none of it.
-- The product halves paint no picture (`CONFIG_LANTERN_NO_PICTURE`, t-skdt): the keys stay black while lit, each press, or a held [[layer]], draws the [[effect]] in the [[palette]]'s colours at full brightness under the frame's cap (`CONFIG_LANTERN_BRIGHTNESS`, 16 %, sets it), and the [[intro]] plays as the boot light; the [[countdown]] is off. ZMK's underglow is off on every target (`config/imprint.conf`). No `&rgb_ug` key ([CLAUDE.md](../CLAUDE.md), Invariants).
+- The product halves paint no picture (`CONFIG_LANTERN_NO_PICTURE`, t-skdt): the keys stay black while lit, each press, or a held [[layer]], draws the [[effect]] in the [[palette]]'s colours at full brightness under the frame's cap (`CONFIG_LANTERN_BRIGHTNESS`, 16 %, sets it), and the [[intro]] plays as the boot light; the [[countdown]] is off. ZMK's underglow is off on every target (`config/imprint.conf`). No `&rgb_ug` key ([CLAUDE.md](../CLAUDE.md), "不変条件").
 - **Don't call it:** backlight (ZMK's `backlight` is a different feature; fine as a figure of speech in prose), underglow alone (ZMK's feature; off on every target; the module paints the LEDs itself), lantern alone in prose, LED module, バックライトモジュール
 
 ### palette
@@ -332,7 +332,7 @@ when it is back.
 - The [[layer keys]] take the slot each layer is paired with.
 - The line on the dongle's USB serial port and its replies (`palette ok …`, `palette none`, `palette error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c), which reads the [[effect]]'s line too; the storage, the behavior and the resend: its [`src/palette.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/palette.c).
 - The daily palette (t-0967): the five colours the [[sprite sender]]'s `sprite-sender colours` prints for the GIF it last sent (zmk-vfx-beacon's `tools/sprite_colours.py`: the heaviest lively colour first), which the LaunchAgent in the user's dotfiles hands to `python3 scripts/dongle.py palette --wait 600` after each successful swap (every morning since 2026-10-21), so the key LEDs follow the [[Prospector Dongle]]'s [[sprite]]; a day whose swap failed sends no palette.
-- The dongle's split run queue holds a whole palette and all three picks, the [[effect]]'s, the [[intro]]'s and the [[tempo]]'s, for both halves at once, three invocations a half for every palette set (two slots a call; the slots not sent are cleared to black, which the halves show as slot 0) and one for each pick: `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf) ([CLAUDE.md](../CLAUDE.md), Invariants). A device flashed across the change from four slots to six ignores its stored palette: `palette none` until the next set.
+- The dongle's split run queue holds a whole palette and all three picks, the [[effect]]'s, the [[intro]]'s and the [[tempo]]'s, for both halves at once, three invocations a half for every palette set (two slots a call; the slots not sent are cleared to black, which the halves show as slot 0) and one for each pick: `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` in [`config/imprint_dongle.conf`](../config/imprint_dongle.conf) ([CLAUDE.md](../CLAUDE.md), "不変条件"). A device flashed across the change from four slots to six ignores its stored palette: `palette none` until the next set.
 - A palette taken from a [[sprite]] GIF is personal, like the GIF: its values go into no commit, PR, issue or doc, only the command's shape does.
 - The [[countdown]] to the idle dark, when a trial image builds it, cycles through the palette's distinct colours after the first, the whole half in one at a time, ten seconds each (the first colour has no stage of its own: it shows where the bands put it); the product images leave it off.
 - **Don't call it:** colour scheme, theme, backlight colour (fine in prose for what the user sees), RGB setting, underglow colour (ZMK's state; the underglow is off), パレット設定
@@ -566,7 +566,7 @@ played on ZMK's mock board `native_sim` with the real
 [`config/imprint.keymap`](../config/imprint.keymap) and compared with the
 expected log lines, `tests/keymap/keycode_events.snapshot`
 ([`keymap-test.yml`](../.github/workflows/keymap-test.yml); what it does not
-see and how to take a new snapshot: [CLAUDE.md](../CLAUDE.md), Build).
+see and how to take a new snapshot: [CLAUDE.md](../CLAUDE.md), "ビルド").
 - **Don't call it:** golden test, keymap simulation, e2e test, キーマップの回帰テスト in English text
 
 ### firmware stamp

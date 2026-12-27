@@ -2,8 +2,9 @@
 # repository's tracked files (a picture by name or first bytes, a sprite pack,
 # a path naming the sprites' source, a binary of 16 KiB or more: the header of
 # the hub's scripts/picture-ban-check.sh). The same script is the pre-commit
-# hook of every clone (CLAUDE.md, Commits). Per-repo caller, not fleet-synced:
-# only the sprite repositories (canon, zmk-vfx-beacon, zmk-vfx-lantern) carry it.
+# hook of every clone (CLAUDE.md, "commit、pull request、fleet のファイル").
+# Per-repo caller, not fleet-synced: only the sprite repositories (canon,
+# zmk-vfx-beacon, zmk-vfx-lantern) carry it.
 name: picture-ban
 
 on:

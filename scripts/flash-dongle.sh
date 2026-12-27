@@ -83,7 +83,7 @@
 # three more such runs ended when the user unplugged the monitor's 4-port hub
 # and plugged it back, while that afternoon two such power cycles did not
 # and a reboot did (the state lies with that hub, in it or in the Mac's
-# handling of it: CLAUDE.md, Debugging). The
+# handling of it: CLAUDE.md, "デバッグと装置の操作"). The
 # Prospector Dongle is never refused: it is the canary, no keyboard. A DONE on
 # any device clears the latch, as does rm of the file by hand; so does a
 # reboot, for a latch with a boot= value (one without, written by a

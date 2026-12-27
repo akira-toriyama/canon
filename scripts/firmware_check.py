@@ -1,7 +1,7 @@
 # dongle.py's check command: the firmware stamp of every ZMK device on USB
 # (scripts/stamp.py) against the digest --ref's commit gives its build target.
 # The lines and the --json fields are a contract with the daily check in
-# dotfiles (canon CLAUDE.md, Invariants).
+# dotfiles (canon CLAUDE.md, "不変条件").
 
 import json
 import os

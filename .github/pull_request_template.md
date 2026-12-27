@@ -19,7 +19,7 @@ A single-commit PR squash-merges with the commit message as the title — keep t
 - [ ] `&vkey` ids in `config/imprint.keymap` changed: `python3 scripts/gen-vkey-aliases.py` re-run, `config/vkey-aliases.toml` committed
 - [ ] Generated and tool-managed files not hand-edited or reformatted: the AUTO-GENERATED block of `keymap_drawer.config.yaml`, `config/vkey-aliases.toml`, `keymap-drawer/imprint.{yaml,svg}` (Draw keymap commits them), `config/imprint.json`
 - [ ] Docs follow the change: `README.md`, `CLAUDE.md`, and `docs/glossary.md` for a term added or renamed
-- [ ] Hardware, for a firmware change: device (Cyboard Imprint, Imprint Dongle, Prospector Dongle), image, what was seen, date; or why no flash is needed. Never a picture of a sprite build (a `shot` PNG or a photo), nor anything `CLAUDE.md`'s Privacy section lists of the sprite: its name, its size or colours, its image's hash or FLASH use, a line of its build, its transfer or the sender.
+- [ ] Hardware, for a firmware change: device (Cyboard Imprint, Imprint Dongle, Prospector Dongle), image, what was seen, date; or why no flash is needed. Never a picture of a sprite build (a `shot` PNG or a photo), nor anything the "プライバシー: sprite" (privacy) section of `CLAUDE.md` lists of the sprite: its name, its size or colours, its image's hash or FLASH use, a line of its build, its transfer or the sender.
 
 ## Notes for reviewers
 
