@@ -221,8 +221,8 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       11 個入っている（`CONFIG_LANTERN_THIN_RING`、`CONFIG_LANTERN_DISC`、`CONFIG_LANTERN_STAIN`、
       `CONFIG_LANTERN_CROSS_RING`、`CONFIG_LANTERN_BEAMS`、`CONFIG_LANTERN_WATER`、`CONFIG_LANTERN_DART`、
       `CONFIG_LANTERN_HEATMAP`、`CONFIG_LANTERN_PINWHEEL`、`CONFIG_LANTERN_BARS`、
-      `CONFIG_LANTERN_LAYER_KEYS`）。pinwheel と bars は、effect の見直し（t-q3e3）で足したもので、
-      実機ではまだ見ていない（2026-12-27）。tempo（`CONFIG_LANTERN_TEMPO`。glossary: tempo）も入っている。thin
+      `CONFIG_LANTERN_LAYER_KEYS`）。pinwheel と bars は、effect の見直し（t-q3e3）で足し、2026-12-27 に
+      実機で、ユーザーが見て OK とした。tempo（`CONFIG_LANTERN_TEMPO`。glossary: tempo）も入っている。thin
       ring、disc、stain の輪、crossing ring、beams、dart、pinwheel は、直近 2 秒の押下が 1 秒に 8 回になると、
       最大 2 倍の速さになる。押下は左右の half の分を数え、輪が飛ばないように、速さをなめらかに変える。water、
       heatmap、bars、layer keys は、自分の速さのまま。countdown（glossary）と、ほかの picture（bands、solid、
