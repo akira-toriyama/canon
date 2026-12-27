@@ -466,7 +466,7 @@ fading out as they turn, clockwise round a key left of the board's middle and
 the other way round one right of it. An arm's colour is its direction from the
 key, the [[palette]]'s first to the right and the last to the left, so the
 arms uncover a wheel of the day's colours (`CONFIG_LANTERN_PINWHEEL`, the
-module's `src/effects/pinwheel.c`; t-q3e3, not yet seen on hardware).
+module's `src/effects/pinwheel.c`; t-q3e3, OK on hardware 2026-12-27).
 - With the hit the arms of a key near the split, a thumb's, turn over the other half's keys too.
 - **Don't call it:** propeller, windmill, spinner, radar, 風車 in English text
 
@@ -476,7 +476,7 @@ column's lowest key up to 2.7 key units, which falls to nothing within 0.9 s.
 The bars of a column add up, so the columns stand higher the faster you type,
 like a level meter's, in the [[palette]]'s first colour at the foot and the
 others above it (`CONFIG_LANTERN_BARS`, the module's `src/effects/bars.c`;
-t-q3e3, not yet seen on hardware).
+t-q3e3, OK on hardware 2026-12-27).
 - A press lifts the columns beside its own too, half as high at one key unit and not at all from two on. With the hit a thumb near the split lifts the other half's nearest column by a quarter of its bar.
 - **Don't call it:** level meter (fine as the comparison), equalizer, VU meter, columns, 棒グラフ in English text
 
