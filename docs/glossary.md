@@ -501,7 +501,8 @@ hardware 2026-10-28).
 Whether seven of the [[effect]]s run faster the faster the user types, and the
 pick of it (t-6ttk, 2026-11-02). With the tempo on, the [[thin ring]], the
 [[disc]], the [[stain]]'s ring, the [[crossing ring]], the [[beams]], the
-[[dart]] and the [[pinwheel]] run up to twice their speed at eight presses a second over the last two seconds, both halves' presses counted. These
+[[dart]] and the [[pinwheel]] run up to twice their speed at eight
+presses a second over the last two seconds, both halves' presses counted. These
 effects return to their own speed within a couple of seconds of the typing
 slowing; the speed changes smoothly and a ring in flight bends, never jumps. The
 [[water]], the [[heatmap]], the [[bars]] and the [[layer keys]] keep their own

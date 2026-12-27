@@ -285,7 +285,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       から、その土地の日付の `toordinal()` をその数で割った余りによる。状態のファイルは無く、同じ日付なら、
       どのマシンでも同じ名前になる。layer keys は、単独では押下で何も光らないので、
       この順番には決して入らない（t-gwsw の重ね方）。thin ring も入れない。打った half では crossing ring
-      と同じキーが光り、stain も同じ輪を描くので、その日だけ違って見えることが無い（t-q3e3）。どちらも、
+      と同じキーが光り、stain も同じ輪を描くので、その日の見え方が、この 2 つの日と変わらない（t-q3e3）。どちらも、
       名前を付ければ選べる。こうして half は、毎朝、その日の palette で新しい effect を描く。保存してあった
       layer keys の pick は、これで置き換わる。新しい押下の effect は、`EFFECTS` に入ればこの順番に入る。
     - ZMK の split transport は、behavior を node の名前で指す。そのため `palette`、`hit`、`layer`、`effect`、
