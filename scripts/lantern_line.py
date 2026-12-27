@@ -207,7 +207,7 @@ def cmd_effect(args):
         day = datetime.date.today()
         name = daily_effect(day)
         print("dongle.py: the effect of %s is %s (day %d, %d of the %d in the round)"
-              % (day.isoformat(), name, day.toordinal(), day.toordinal() % len(DAILY_EFFECTS),
+              % (day.isoformat(), name, day.toordinal(), day.toordinal() % len(DAILY_EFFECTS) + 1,
                  len(DAILY_EFFECTS)), file=sys.stderr)
         return ask_dongle(EFFECT_WORD, [name], args)
     return ask_dongle(EFFECT_WORD, effect_arguments(args.effects), args)

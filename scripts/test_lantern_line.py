@@ -139,7 +139,7 @@ class EffectTest(unittest.TestCase):
             args = argparse.Namespace(daily=True, effects=[])
             self.assertEqual(lantern_line.cmd_effect(args), 0)
         ask.assert_called_once_with("effect", ["cross-ring"], args)
-        self.assertIn("the effect of 2026-12-23 is cross-ring (day 739973, 2 of the 9 in the round)", err.getvalue())
+        self.assertIn("the effect of 2026-12-23 is cross-ring (day 739973, 3 of the 9 in the round)", err.getvalue())
 
 
 if __name__ == "__main__":
