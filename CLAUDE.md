@@ -114,7 +114,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   変化のどちらかで、どちらかは diff で分かる。この test は、trackball、LED、split と BLE、USB report の中身を
   見ない（vkey の隠れた Ctrl と Alt は、`mask mods` としてだけ現れる）。Mac の Docker で動かすことは未検証。
 
-## デバッグと装置の操作
+## デバッグと装置の操作（Debugging）
 
 | 目的 | コマンド | 正常な結果 |
 | --- | --- | --- |
@@ -162,8 +162,8 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   状態にするのかは、分かっていない。2026-10-20 の朝までは、モニターのハブの再接続（KVM switch）4 回のうち 3 回の
   後に、この状態になっていた（t-v31c）。その日の午後は、14:42 に run が成功した後、切り替えなしでこの
   状態になった（t-gsm2）。2026-10-21 は、3 回の再接続のどの後にも run が成功した（t-skdt）。2026-11-16 には、
-  Prospector Dongle の run が 2 回失敗した。15:05 は、copy の前にボリュームが消えた。15:10 は、copy の 3 秒後に
-  消え、30 秒以内に port が戻らず、log には 5 回のリセットと driver の終了があった。その間にハブを
+  Prospector Dongle の run が 2 回失敗した。15:05 は、copy の前にボリュームが消えた。15:10 は、copy を始めて
+  3 秒で消え、30 秒以内に port が戻らず、log には 5 回のリセットと driver の終了があった。その間にハブを
   挿し直したかは、記録に無い。再起動の後は、dongle を 2 つとも flash できた（15:36、15:38。t-xe2q）。復旧:
   取り残された装置を挿し直し、4 port のハブをモニターの側で 30 秒以上抜いてから挿し直し、Prospector Dongle の
   run を 1 回行う。同じ形で失敗したら、Mac を再起動し、もう一度 Prospector Dongle の run を行う。その後に、
@@ -191,7 +191,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   製品の image を flash し直す。素の `--logging` の image では、残量は zmk-vfx-beacon の 1 分ごとの行にだけ
   出る（`--grep 'battery [0-9]+/[0-9]+'`）。
 
-## 不変条件
+## 不変条件（Invariants）
 
 - **west の manifest は [config/west.yml](config/west.yml) で、topdir は repo の root になる**。そのため、repo
   の中で `west init` / `west update` を決して動かさない。work tree に、zmk、zephyr、すべての module の clone が
@@ -470,8 +470,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
     かその文字のどれか。
   - ユーザーが見せた、build した、送った sprite について、見たり測ったりしたもの。canvas・ink・余白の大きさ、
     scale、delay、1 pixel あたりの bit 数。GIF・pack・image の byte 数、FLASH、RAM、pool に占める割合。
-    animation、絵、frame。色、`colours` の行、色が入った slot、その色が光らせたキー。pack の page 数と、消去・
-    転送・decode の時間。image の hash。名前の文字の種類、長さ、記号、描いた幅。collection の中の順位。
+    animation、picture、frame。色、`colours` の行、色が入った slot、その色が光らせたキー。pack の page 数と、
+    消去・転送・decode の時間。image の hash。名前の文字の種類、長さ、記号、描いた幅。collection の中の
+    順位。
   - sender か sprite の build の行と、sprite やその転送についての装置の log の行（`sprite ...`、`begin: ...`、
     `end: ...`）。
 
@@ -488,15 +489,16 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
 - 手元だけのもの: `./scripts/build-zmk.sh prospector --sprite <gif>` は、`firmware/prospector-sprite.uf2` を
   書く（zmk-vfx-beacon の `CONFIG_BEACON_SPRITE_GIF`）。configure の段が、GIF を sprite pack に
   変換し（zmk-vfx-beacon の `tools/sprite_pack.py`。形式と理由は、その `docs/sprite-pack.md`。zmk-vfx-beacon
-  fe32b13 から、t-4dsj）、GIF ではなく pack を埋め込む。player は、canvas と絵 0 を LVGL の pool に置く。pool の
-  大きさは zmk-vfx-beacon の shield が決め、canon の image は sprite receiver を build するので 64 KiB になる
-  （receiver も sprite も無ければ 48 KiB。`config/prospector.conf` は決して設定しない）。GIF が収まらなければ、
-  CMake が止め、収まる pool の大きさを示す。CI と release の `prospector.uf2` は sprite も名前も持たないが、
-  flash してもどちらも消えない。sprite room は flash の後も残り、その pack が起動時に再生される（zmk-vfx-beacon
-  の README。2026-10-13 に、flash-dongle.sh で pin どおりの image を入れた後に見た）。GIF は、dotfiles-private
-  の `sprite-sender/` だけが名前を挙げる repo の sparse clone である（`sender.json`、`clone.sh`。e-ehzy）。その
-  repo も path も、ここに書かない。`shot` の PNG は `~/.cache/zmk-canon/shots/` に
-  置く（[assets/README.md](assets/README.md)）。`assets/` の ignore の規則は、守りとして残す。
+  fe32b13 から、t-4dsj）、GIF ではなく pack を埋め込む。player は、canvas と picture 0 を LVGL の pool に置く。
+  pool の大きさは zmk-vfx-beacon の shield が決め、canon の image は sprite receiver を build するので
+  64 KiB になる（receiver も sprite も無ければ 48 KiB。`config/prospector.conf` は決して設定しない）。GIF が
+  収まらなければ、CMake が止め、収まる pool の大きさを示す。CI と release の `prospector.uf2` は sprite も名前も
+  持たないが、flash してもどちらも消えない。sprite room は flash の後も残り、その pack が起動時に
+  再生される（zmk-vfx-beacon の README。2026-10-13 に、flash-dongle.sh で pin どおりの image を入れた後に
+  見た）。GIF は、dotfiles-private の `sprite-sender/` だけが名前を挙げる repo の sparse clone
+  である（`sender.json`、`clone.sh`。e-ehzy）。その repo も path も、ここに書かない。`shot` の PNG は
+  `~/.cache/zmk-canon/shots/` に置く（[assets/README.md](assets/README.md)）。`assets/` の ignore の規則は、
+  守りとして残す。
 - [assets/sprite-name.py](assets/sprite-name.py) が名前を出す。`<number>.gif` なら、name dictionary にあるその
   番号の katakana の名前を、HP bar が表示できるときに使い、できなければ英語の名前を省かずに使う（t-rq9h。name
   dictionary は、`--sender-config` か `$SPRITE_SENDER_CONFIG` の config が指す）。それが無ければファイル名から
@@ -507,9 +509,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   失敗すると、west がそれを出すからである（2026-09-29 に再現した）。sprite について build-zmk.sh が出すのは、GIF
   の大きさ、名前が katakana か ASCII か、`images:` の行の sprite の image の sha256 とその FLASH の使用量だけ。
   使用量は pack の大きさだけ増える。zmk-vfx-beacon の build は `Sprite:` の行（canvas、1 pixel あたりの bit 数、
-  色、絵、frame、byte 数）を出し、flash-dongle.sh の `DONE` の行は sha256 をもう一度出す。これらはすべて最初の
-  項目に当たるので、PR に貼る `images:` の行は、sprite の無い build のものだけにする。`cfgrepo/.sprite/` と、
-  sprite の build の directory（`zephyr/.config`、`zephyr/include/generated/zephyr/autoconf.h`、image、
+  色、picture、frame、byte 数）を出し、flash-dongle.sh の `DONE` の行は sha256 をもう一度出す。これらはすべて
+  最初の項目に当たるので、PR に貼る `images:` の行は、sprite の無い build のものだけにする。`cfgrepo/.sprite/`
+  と、sprite の build の directory（`zephyr/.config`、`zephyr/include/generated/zephyr/autoconf.h`、image、
   `modules/zmk-vfx-beacon/beacon_sprite.spk` と `beacon_sprite_pack.inc`）は、GIF、pack、名前を持っている。
   そこから決して表示したり貼ったりしない。画面の配置（zmk-vfx-beacon の README、glossary）は、ユーザーが
   選んだもの（t-dzxf。t-er81、12 の試作のうちの配置 M。t-rq9h、2026-10-26: sprite name は HP bar の上の中央に
