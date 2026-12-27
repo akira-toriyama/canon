@@ -55,12 +55,20 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   (`CONFIG_ZMK_SETTINGS_RESET_ON_START=y`: wipes settings and bonds at every boot), `--logging`,
   `--kconfig CONFIG_X=V`, `--tag <name>`, `--module <dir>` (a local tree of an own module in place
   of its pin, or of one not pinned yet; repeatable), `--sprite`, `--sender-config`.
+- One local build at a time on this Mac: `build-zmk.sh` and both modules' `build.sh` take turns on
+  `~/.cache/zmk-docker-build.lock`, in whichever checkout and `ZMK_WS`. A run that finds another one
+  building names it on stderr (`waiting for the build of <checkout> (pid …, since …)`), waits, then
+  reads its inputs anew and builds, so no `docker ps` first. A container started any other way
+  takes no turn. The workspace has a lock of its own, `$ZMK_WS/.lock`: a build stops (exit 1) while
+  a `--clean` or a `stamp.py` holds it, and `stamp.py digest` and `dongle.py check` wait for it only
+  to fetch a pin the clone lacks.
 - Images: `firmware/<shield>[-sprite][-logging][-kconfig][-<module>…][_RESET][-<tag>].uf2`
   (`-<module>` is the name without `zmk-vfx-` or `zmk-`: `-beacon`, `-lantern`, in name order); a bare
   `<shield>.uf2` / `<shield>_RESET.uf2` (what flash-watch.sh, flash-reset.sh and `flash-dongle.sh
   <device>` take) is always a pinned build. West topdir `~/.cache/zmk-canon/cfgrepo` (each run syncs
   `config/`, `patches/`, `scripts/`, `build.yaml` into it); per image, `build/<image name>/` keeps
-  `build.log` (FLASH/RAM at its end) and `zephyr/{.config,zephyr.dts,zmk.map,zmk.elf}`.
+  `build.log` (FLASH/RAM at its end) and `zephyr/{.config,zephyr.dts,zmk.map,zmk.elf}` (macOS's
+  `nm -S -n` and `objdump -d --disassemble-symbols=<function>` read the elf, no container).
 - Every image carries the firmware stamp (Invariants): `zmk-west.sh build` sets
   `CONFIG_USB_DEVICE_MANUFACTURER` from `scripts/stamp.py stamp` and runs `stamp.py verify` after
   the build, which fails the run when `config/` files the build read and the stamp's table differ
@@ -78,7 +86,10 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   not draw what the sprite room held until the pin bump).
   `zmk-west.sh update` takes the patches off first (west refuses to move a patched
   file); `patch` skips applied ones and fails on a stale one; a changed patch file needs the cached
-  tree reset once ([patches/zmk/README.md](patches/zmk/README.md)).
+  tree reset once ([patches/zmk/README.md](patches/zmk/README.md)). An update that was cut off runs
+  again in the next build (`cfgrepo/.west-update-started`). Work that adds, changes or drops a patch
+  builds in a workspace of its own (`ZMK_WS=<dir>`, `cfgrepo` copied with `cp -Rc` but for `build/`):
+  a patch applied to the shared tree stays in the next build of a checkout that does not have it.
 - CI: `build.yml` (PRs, by hand, Mondays for zmk@main breaks) and `release.yml` (every push to main,
   main's only build) call the local reusable `zmk-build.yml`, not ZMK's `build-user-config.yml`,
   which applies no patches (`&vkey` would not resolve) and could run only at a SHA (fleet zizmor
@@ -88,7 +99,10 @@ Claude Code notes: what breaks, and how to build, flash and read the devices. Us
   its table test: `tests/build-scope.test.sh`), and a file it does not list builds. Release: a push
   to main that moves the version upserts a rolling draft (`release.yml`) with the `ASSETS`
   allowlist's images, tagged when published by hand; a new build.yaml target joins `ASSETS`, or the
-  draft job fails.
+  draft job fails. On a PR the build jobs also build the base's image and compare: the summary and
+  the log say, per image, identical, identical apart from the firmware stamp, or how far FLASH and
+  RAM moved. That is the check that a comment or a refactoring leaves the image alone, in place of
+  two local builds.
   A script, workflow or action that the build comes to call leaves `unread()`'s list in the same PR.
 - The keymap test (`keymap-test.yml`, `tests/keymap/`): ZMK's `native_sim` build of
   `config/imprint.keymap` plays the presses `native_sim.keymap` lists and compares the log lines

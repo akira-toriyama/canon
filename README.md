@@ -127,8 +127,9 @@ Cyboard module; pinning a release tag is not possible — see [CLAUDE.md](CLAUDE
   `firmware/prospector-sprite.uf2` instead
 - Requires Docker. Deps persist in `~/.cache/zmk-canon` (fast after the
   first run)
-- One run at a time per workspace: a second one stops at once. For a parallel
-  run, set `ZMK_WS` to another directory (an absolute path).
+- One build at a time on a machine: a second one says which run it waits for and
+  starts when that one ends. The `build.sh` of zmk-vfx-beacon and zmk-vfx-lantern
+  wait in the same line
 
 ### Flash
 
