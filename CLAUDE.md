@@ -1,573 +1,541 @@
 # CLAUDE.md
 
-Claude Code notes: what breaks, and how to build, flash and read the devices. Usage:
-[README.md](README.md). English only, per the fleet's
-[doc-consistency policy](https://github.com/akira-toriyama/.github/blob/main/docs/doc-consistency-policy.md).
+Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読み取りの仕方。使い方は [README.md](README.md)
+にある。文書は、Claude への指示であるこのファイルを除いて英語だけで書く。fleet の
+[doc-consistency policy](https://github.com/akira-toriyama/.github/blob/main/docs/doc-consistency-policy.md) に
+従う。
 
-## What this repository is
+## この repo は何か
 
-- The ZMK user-config, at the repository root, of the **Cyboard Imprint** (board `assimilator-bt`,
-  shields `imprint_left` / `imprint_right`, from Cyboard's `zmk-keyboards`) and its split central,
-  the **Imprint Dongle** (ZMK's `xiao_ble/nrf52840/zmk`, Cyboard's shield `imprint_dongle`).
-- The companion **Prospector Dongle** (`xiao_ble/nrf52840/zmk`, shield `prospector` of the own
-  module [zmk-vfx-beacon](https://github.com/akira-toriyama/zmk-vfx-beacon), documented there) shows both
-  halves' battery from the Imprint Dongle's status advertisement, under a sprite (its back view
-  while the advertisement reports a modifier held). It scans
-  passively for that, and since zmk-vfx-beacon's sprite receiver (`CONFIG_BEACON_SPRITE_RECEIVE`, the
-  shield's default) it also advertises connectably as `Prospector Dongle` so that the sprite sender
-  (zmk-vfx-beacon's `tools/sprite-sender`, run once a day by a LaunchAgent in dotfiles, config and state
-  in dotfiles-private; the glossary) can write a sprite pack into its sprite room
-  (2026-10-12; daily on hardware since 2026-10-13); it never pairs (`CONFIG_ZMK_BLE=n`). On USB it is
-  one CDC ACM port, product `Prospector Dongle`, no HID (2026-09-26). Its screen turns off after five minutes without
-  a key press (`CONFIG_BEACON_SCREEN_OFF_AFTER_S`, default 300; seen with 20 s on 2026-10-04).
-- [chord](https://github.com/akira-toriyama/chord) (separate repository), the macOS host bridge,
-  reads the Imprint Dongle's vendor HID reports (`&vkey` 0x20, split battery 0x21).
-- Low dependency: Python is stdlib only and runs on macOS's `/usr/bin/python3` (3.9: no `match`, no
-  `X | Y` unions); the rest is shell; no Node or heavy toolchains. Tasks: the furrow board in
-  [akira-toriyama/projects](https://github.com/akira-toriyama/projects).
-- [docs/glossary.md](docs/glossary.md) is binding: canonical names only, never a `Don't call it:`
-  synonym; a new or renamed term lands in the same PR as the code (devices: Cyboard Imprint,
-  Imprint Dongle, Prospector Dongle; never "XIAO" or "Canon Dongle").
+- **Cyboard Imprint**（board `assimilator-bt`、shield `imprint_left` / `imprint_right`、どちらも Cyboard の
+  `zmk-keyboards` のもの）と、その split central である **Imprint Dongle**（ZMK の `xiao_ble/nrf52840/zmk`、
+  Cyboard の shield `imprint_dongle`）の ZMK user-config。repo の root に置いてある。
+- 対になる **Prospector Dongle**（`xiao_ble/nrf52840/zmk`、own module の
+  [zmk-vfx-beacon](https://github.com/akira-toriyama/zmk-vfx-beacon) の shield `prospector`。
+  文書はそちらにある）は、Imprint Dongle の status advertisement から、左右の half の電池を sprite の下に
+  表示する（advertisement が modifier の押下を伝えている間、sprite は後ろ姿になる）。そのために passive に scan
+  する。zmk-vfx-beacon の sprite receiver（`CONFIG_BEACON_SPRITE_RECEIVE`、shield の既定）が入ってからは、
+  `Prospector Dongle` の名前で、接続できる広告も出す。sprite sender が、sprite pack を sprite room に
+  書き込めるようにするためである（2026-10-12。実機では 2026-10-13 から毎日）。sprite sender は zmk-vfx-beacon の
+  `tools/sprite-sender` で、dotfiles の LaunchAgent が 1 日 1 回動かす。その設定と状態は dotfiles-private にある
+  （glossary）。Prospector Dongle は、pairing を決してしない（`CONFIG_ZMK_BLE=n`）。USB では、product が
+  `Prospector Dongle` の CDC ACM port 1 つになり、HID は無い（2026-09-26）。画面は、キーを押さないまま
+  5 分たつと消える（`CONFIG_BEACON_SCREEN_OFF_AFTER_S`、既定は 300。2026-10-04 に 20 秒の設定で見た）。
+- [chord](https://github.com/akira-toriyama/chord)（別の repo）は macOS の host bridge で、Imprint Dongle の
+  vendor HID report を読む（`&vkey` は 0x20、split battery は 0x21）。
+- 依存を少なくする: Python は stdlib だけを使い、macOS の `/usr/bin/python3` で動かす（3.9 なので、`match` も
+  `X | Y` の union も使えない）。ほかは shell で、Node や重い toolchain は使わない。task は、
+  [akira-toriyama/projects](https://github.com/akira-toriyama/projects) の furrow board にある。
+- [docs/glossary.md](docs/glossary.md) には必ず従う: 正式な名前だけを使い、`Don't call it:` の同義語は決して
+  使わない。新しい用語や改名した用語は、code と同じ PR に入れる（装置の名前は Cyboard Imprint、Imprint Dongle、
+  Prospector Dongle。「XIAO」や「Canon Dongle」とは決して呼ばない）。
 
-## Where to look
+## どこを見るか
 
-- `config/`: `imprint.keymap` (includes `behavior_macros.h` and the keymap-side `*.dtsi`; the halves' overlays include `lantern_rail.dtsi`, `cdc_acm_port.dtsi` and `lantern_keys.dtsi`), `west.yml`, the generated `vkey-aliases.toml`,
-  `imprint.json` (keymap-drawer's physical layout), and confs and overlays per shield: ZMK merges the
-  `.conf` of every shield-name prefix (`imprint.conf` serves all three imprint targets) but takes only
-  the first matching overlay: a `config/imprint.overlay` would silently replace `imprint_left.overlay`
-  (`app/boards/post_boards_shields.cmake`). [build.yaml](build.yaml): the only list of build targets.
-  `patches/zmk/`, `patches/zephyr/`: applied before every build; their READMEs give reasons and PRs.
-- `scripts/`: each header documents its flags and contracts; `flash-impl.sh` is the body of
-  `flash-watch.sh` / `flash-reset.sh`. `dongle.py` parses the arguments, and the code of each command
-  is in a file beside it (its header lists them). Build, Debugging and Invariants below place every
-  other script. The tests (`test_*.py`) need no device: `python3 -m unittest discover -s scripts`
-  (CI: `tools-test.yml`, on macOS's `/usr/bin/python3` and on Ubuntu).
-- `tests/keymap/`: the keymap test (Build, below).
-- [docs/recovery.md](docs/recovery.md): pairing recovery, new-unit provisioning. The glossary also
-  builds the glossary site (`glossary.yml`): keep its entry format. [assets/README.md](assets/README.md):
-  the sprite files. `keymap_drawer.config.yaml` configures keymap-drawer (output: `keymap-drawer/`).
+- `config/`: `imprint.keymap`、`west.yml`、生成される `vkey-aliases.toml`、`imprint.json`（keymap-drawer の物理
+  layout）、shield ごとの conf と overlay。keymap は `behavior_macros.h` と、keymap 側の `*.dtsi` を include
+  する。左右の half の overlay は `lantern_rail.dtsi`、`cdc_acm_port.dtsi`、`lantern_keys.dtsi` を include
+  する。ZMK は、shield 名の prefix に当たる `.conf` をすべて merge する（`imprint.conf` は imprint の 3 つの
+  target すべてに効く）が、overlay は最初に当たった 1 つだけを取る。`config/imprint.overlay` を置くと、
+  `imprint_left.overlay` が黙って置き換わる（`app/boards/post_boards_shields.cmake`）。[build.yaml](build.yaml):
+  build target の一覧はここだけにある。`patches/zmk/`、`patches/zephyr/`: どの build の前にも当てる。理由と PR
+  は、それぞれの README にある。
+- `scripts/`: flag と契約は、それぞれの header に書いてある。`flash-impl.sh` は、`flash-watch.sh` /
+  `flash-reset.sh` の本体。`dongle.py` は引数を解析し、各コマンドの code は、その横のファイルにある（一覧はその
+  header）。ほかの script の使いどころは、下の「ビルド」「デバッグと装置の操作」「不変条件」の節にある。test
+  （`test_*.py`）に装置は要らない: `python3 -m unittest discover -s scripts`（CI は `tools-test.yml` で、macOS
+  の `/usr/bin/python3` と Ubuntu で動かす）。
+- `tests/keymap/`: keymap test（下の「ビルド」）。
+- [docs/recovery.md](docs/recovery.md): pairing の復旧と、新しい個体の立ち上げ。glossary からは glossary site も
+  build する（`glossary.yml`）ので、項目の形を保つ。[assets/README.md](assets/README.md): sprite のファイル。
+  `keymap_drawer.config.yaml` は keymap-drawer の設定で、出力は `keymap-drawer/`。
 
-## Build
+## ビルド
 
-- `./scripts/build-zmk.sh [all | imprint | <shield> | <board>:<shield>]... [flags]` (Docker; no
-  target = all, `imprint` = build.yaml's `imprint*` shields). Flags (its header): `--update` (west
-  update; otherwise zmk@main and the branches stay at the cached commits), `--clean`, `--reset`
-  (`CONFIG_ZMK_SETTINGS_RESET_ON_START=y`: wipes settings and bonds at every boot), `--logging`,
-  `--kconfig CONFIG_X=V`, `--tag <name>`, `--module <dir>` (a local tree of an own module in place
-  of its pin, or of one not pinned yet; repeatable), `--sprite`, `--sender-config`.
-- One local build at a time on this Mac: `build-zmk.sh` and both modules' `build.sh` take turns on
-  `~/.cache/zmk-docker-build.lock`, in whichever checkout and `ZMK_WS`. A run that finds another one
-  building names it on stderr (`waiting for the build of <checkout> (pid …, since …)`), waits, then
-  reads its inputs anew and builds, so no `docker ps` first. A container started any other way
-  takes no turn. The workspace has a lock of its own, `$ZMK_WS/.lock`: a build stops (exit 1) while
-  a `--clean` or a `stamp.py` holds it, and `stamp.py digest` and `dongle.py check` wait for it only
-  to fetch a pin the clone lacks.
-- Images: `firmware/<shield>[-sprite][-logging][-kconfig][-<module>…][_RESET][-<tag>].uf2`
-  (`-<module>` is the name without `zmk-vfx-` or `zmk-`: `-beacon`, `-lantern`, in name order); a bare
-  `<shield>.uf2` / `<shield>_RESET.uf2` (what flash-watch.sh, flash-reset.sh and `flash-dongle.sh
-  <device>` take) is always a pinned build. West topdir `~/.cache/zmk-canon/cfgrepo` (each run syncs
-  `config/`, `patches/`, `scripts/`, `build.yaml` into it); per image, `build/<image name>/` keeps
-  `build.log` (FLASH/RAM at its end) and `zephyr/{.config,zephyr.dts,zmk.map,zmk.elf}` (macOS's
-  `nm -S -n` and `objdump -d --disassemble-symbols=<function>` read the elf, no container).
-- Every image carries the firmware stamp (Invariants): `zmk-west.sh build` sets
-  `CONFIG_USB_DEVICE_MANUFACTURER` from `scripts/stamp.py stamp` and runs `stamp.py verify` after
-  the build, which fails the run when `config/` files the build read and the stamp's table differ
-  or `.config` lacks the stamp (Zephyr only warns about a value that does not take); its line
-  `=== STAMP <image>: ZMK Project (canon <shield> <12 hex><variant>) (N config files, M patches)`
-  ends `build.log`. `python3 scripts/stamp.py digest <shield> [--ref origin/main] [--files]`
-  prints the digest and table by hand.
-- Never edit the cached clone of an own module (`modules/zmk-vfx-beacon`, `modules/zmk-vfx-lantern`: the
-  projects `python3 scripts/stamp.py pins` lists): every build checks each out at its pin (one a
-  `--module` replaces too: the stamp takes the pin's tree id from the clone) and stops on local
-  changes, so a pin bump needs no `--update`. A `--module` image on a device lasts only until the
-  next pinned flash, which any session does after a merge: bump the pin here in the same sitting
-  as the module's merge (2026-10-26: #278's session flashed main's `prospector.uf2` over
-  zmk-vfx-beacon#45's worktree build while the pin still predated that merge, and the screen could
-  not draw what the sprite room held until the pin bump).
-  `zmk-west.sh update` takes the patches off first (west refuses to move a patched
-  file); `patch` skips applied ones and fails on a stale one; a changed patch file needs the cached
-  tree reset once ([patches/zmk/README.md](patches/zmk/README.md)). An update that was cut off runs
-  again in the next build (`cfgrepo/.west-update-started`). Work that adds, changes or drops a patch
-  builds in a workspace of its own (`ZMK_WS=<dir>`, `cfgrepo` copied with `cp -Rc` but for `build/`):
-  a patch applied to the shared tree stays in the next build of a checkout that does not have it.
-- CI: `build.yml` (PRs, by hand, Mondays for zmk@main breaks) and `release.yml` (every push to main,
-  main's only build) call the local reusable `zmk-build.yml`, not ZMK's `build-user-config.yml`,
-  which applies no patches (`&vkey` would not resolve) and could run only at a SHA (fleet zizmor
-  policy). Keep the job id `build` and the job name: they form the required checks
-  `build / Build (<board>, <shield>)`. On a PR to main that changes no file the build reads, these jobs pass
-  with their steps skipped: `scripts/build-scope.sh` lists the files that no build reads (its header;
-  its table test: `tests/build-scope.test.sh`), and a file it does not list builds. Release: a push
-  to main that moves the version upserts a rolling draft (`release.yml`) with the `ASSETS`
-  allowlist's images, tagged when published by hand; a new build.yaml target joins `ASSETS`, or the
-  draft job fails. On a PR the build jobs also build the base's image and compare: the summary and
-  the log say, per image, identical, identical apart from the firmware stamp, or how far FLASH and
-  RAM moved. That is the check that a comment or a refactoring leaves the image alone, in place of
-  two local builds.
-  A script, workflow or action that the build comes to call leaves `unread()`'s list in the same PR.
-- The keymap test (`keymap-test.yml`, `tests/keymap/`): ZMK's `native_sim` build of
-  `config/imprint.keymap` plays the presses `native_sim.keymap` lists and compares the log lines
-  `events.patterns` picks with `keycode_events.snapshot`. It runs when `config/`, `patches/`,
-  `tests/keymap/`, `scripts/zmk-west.sh` or the workflow changes, and weekly; so filtered, it is no
-  required check. After an intended keymap change, take `keycode_events.log` from the red run's
-  artifact `keymap-test-logs` as the new snapshot, once its diff reads as the change meant. A red run
-  after a pin or ZMK bump is either a change of behaviour or one of the wording of ZMK's debug log:
-  the diff tells which. It does not see the trackballs, the LEDs, the split and BLE, or what the USB
-  reports hold (vkey's hidden Ctrl and Alt show only as `mask mods`). Running it in Docker on the Mac
-  is unverified.
+- `./scripts/build-zmk.sh [all | imprint | <shield> | <board>:<shield>]... [flags]`（Docker。target を省くと
+  all、`imprint` は build.yaml の `imprint*` の shield）。flag（その header にある）: `--update`（west update
+  をする。付けなければ、zmk@main と各 branch は cache の commit のまま）、`--clean`、`--reset`
+  （`CONFIG_ZMK_SETTINGS_RESET_ON_START=y`: 起動のたびに設定と bond を消す）、`--logging`、
+  `--kconfig CONFIG_X=V`、`--tag <name>`、`--module <dir>`（own module の手元の tree を、その pin の代わりに
+  使う。まだ pin していない own module の tree でもよい。繰り返せる）、`--sprite`、`--sender-config`。
+- この Mac の手元の build は、1 度に 1 つ: `build-zmk.sh` と、両方の module の `build.sh` は、どの checkout と
+  `ZMK_WS` でも、`~/.cache/zmk-docker-build.lock` で順番を取る。ほかの build を見つけた run は、それを stderr に
+  示し（`waiting for the build of <checkout> (pid …, since …)`）、待ち、それから入力を読み直して build する。
+  そのため、先に `docker ps` を打たなくてよい。ほかの方法で始めた container は、順番を取らない。workspace には、
+  別の lock `$ZMK_WS/.lock` がある。`--clean` か `stamp.py` がそれを持っている間は、build は止まる（exit 1）。
+  `stamp.py digest` と `dongle.py check` がその lock を待つのは、clone に無い pin を fetch するときだけ。
+- image: `firmware/<shield>[-sprite][-logging][-kconfig][-<module>…][_RESET][-<tag>].uf2`（`-<module>` は、
+  名前から `zmk-vfx-` か `zmk-` を除いたもの: `-beacon`、`-lantern`、名前の順）。何も付かない `<shield>.uf2` /
+  `<shield>_RESET.uf2`（flash-watch.sh、flash-reset.sh、`flash-dongle.sh <device>` が使うもの）は、必ず pin
+  どおりの build になる。west の topdir は `~/.cache/zmk-canon/cfgrepo`（毎回の run が、`config/`、`patches/`、
+  `scripts/`、`build.yaml` をそこに同期する）。image ごとに、`build/<image name>/` に `build.log`（終わりに
+  FLASH/RAM）と `zephyr/{.config,zephyr.dts,zmk.map,zmk.elf}` が残る（elf は、macOS の `nm -S -n` と
+  `objdump -d --disassemble-symbols=<function>` で読める。container は要らない）。
+- どの image も firmware stamp（「不変条件」）を持つ。`zmk-west.sh build` は、`CONFIG_USB_DEVICE_MANUFACTURER`
+  を `scripts/stamp.py stamp` の値にし、build の後に `stamp.py verify` を動かす。verify は、build が読んだ
+  `config/` のファイルと stamp の表が違うとき、または `.config` に stamp が無いときに、run を失敗させる（Zephyr
+  は、効かなかった値に warning を出すだけ）。verify の行
+  `=== STAMP <image>: ZMK Project (canon <shield> <12 hex><variant>) (N config files, M patches)` が、
+  `build.log` の最後になる。`python3 scripts/stamp.py digest <shield> [--ref origin/main] [--files]` は、digest
+  と表を手で出す。
+- own module の cache の clone（`modules/zmk-vfx-beacon`、`modules/zmk-vfx-lantern`。
+  `python3 scripts/stamp.py pins` が挙げる project）を、決して編集しない。どの build も、それぞれを pin に
+  checkout し（`--module` が置き換えるものも同じ。stamp は、pin の tree id を clone から取る）、手元の
+  変更があれば止まる。そのため、pin bump に `--update` は要らない。`--module` の image が装置に残るのは、次に
+  pin どおりの image を flash するまでで、merge の後には、どのセッションもそれを行う。module を merge したら、
+  同じ機会にここの pin を上げる（2026-10-26: #278 のセッションが、zmk-vfx-beacon#45 の worktree の build の
+  上に、main の `prospector.uf2` を flash した。pin はまだその merge より前を指していて、pin bump まで、画面は
+  sprite room にあるものを描けなかった）。`zmk-west.sh update` は、先に patch を外す（west は、patch の当たった
+  ファイルを動かすことを拒む）。`patch` は、当たっているものを飛ばし、合わなくなったもので失敗する。patch の
+  ファイルを変えたら、cache の tree を 1 度リセットする必要がある
+  （[patches/zmk/README.md](patches/zmk/README.md)）。途中で切れた update は、次の build でもう
+  一度動く（`cfgrepo/.west-update-started`）。patch を足す・変える・外す作業は、専用の workspace で build する
+  （`ZMK_WS=<dir>`。`cfgrepo` を、`build/` を除いて `cp -Rc` で写す）。共有の tree に当てた patch は、それを
+  持たない checkout の次の build にも残る。
+- CI: `build.yml`（PR、手動、zmk@main の破損を見つける月曜の回）と `release.yml`（main への push のたび。main の
+  build はこれだけ）は、この repo の reusable `zmk-build.yml` を呼ぶ。ZMK の `build-user-config.yml` は
+  呼ばない。patch を当てず（`&vkey` が解決されない）、SHA の指定でしか動かせない（fleet の zizmor の policy）
+  からである。job id `build` と job の名前を変えない。必須の check `build / Build (<board>, <shield>)` の
+  名前になる。build が読むファイルを 1 つも変えない main への PR では、これらの job は step を飛ばして通る。どの
+  build も読まないファイルの一覧は、`scripts/build-scope.sh` にある（その header。表の test は
+  `tests/build-scope.test.sh`）。一覧に無いファイルが変われば build する。release: version を動かす main への
+  push は、更新され続ける draft を作るか書き換え（`release.yml`）、`ASSETS` の許可リストの image を付ける。tag
+  は、手で publish したときに付く。新しい build.yaml の target は `ASSETS` に加える。加えなければ、draft の job
+  が失敗する。PR では、build の job は base の image も build して比べる。summary と log は、image ごとに、
+  同一か、firmware stamp を除いて同一か、FLASH と RAM がどれだけ動いたかを示す。コメントや refactoring が image
+  を変えないことは、手元で 2 回 build する代わりに、これで確かめる。build が新しく呼ぶようになった script、
+  workflow、action は、同じ PR で `unread()` の一覧から外す。
+- keymap test（`keymap-test.yml`、`tests/keymap/`）: ZMK の `native_sim` で build した `config/imprint.keymap`
+  に、`native_sim.keymap` に並べた押下を流し、`events.patterns` が拾う log の行を `keycode_events.snapshot` と
+  比べる。動くのは、`config/`、`patches/`、`tests/keymap/`、`scripts/zmk-west.sh`、この workflow のどれかが
+  変わったときと、毎週。このように絞ってあるので、必須の check ではない。keymap を意図して変えた後は、赤い run
+  の artifact `keymap-test-logs` から `keycode_events.log` を取り、diff が意図した変更どおりに読めたら、新しい
+  snapshot にする。pin bump や ZMK の更新の後の赤い run は、振る舞いの変化か、ZMK の debug log の文言の
+  変化のどちらかで、どちらかは diff で分かる。この test は、trackball、LED、split と BLE、USB report の中身を
+  見ない（vkey の隠れた Ctrl と Alt は、`mask mods` としてだけ現れる）。Mac の Docker で動かすことは未検証。
 
-## Debugging and device operations
+## デバッグと装置の操作（Debugging）
 
-| Goal | Command | Healthy result |
+| 目的 | コマンド | 正常な結果 |
 | --- | --- | --- |
-| Images | `./scripts/build-zmk.sh <targets> [--logging]` | `images:` lines `firmware/<name>.uf2  <12 hex>  FLASH … RAM …`, then `revisions: zmk …, zmk-keyboards …, zmk-vfx-beacon <hash> (pin), zmk-vfx-lantern <hash> (pin)` (a `--module` tree: `<dir> @ <describe> (--module)`) |
-| Flash any one device on USB, no double-tap | `./scripts/flash-dongle.sh <prospector \| imprint_dongle \| imprint_left \| imprint_right \| image.uf2>` (`--dry-run` checks only, `--wait N` for a dongle a KVM switch hid, `--reset` for `*_RESET*`; a half only over a data cable while USB powers it, both halves may stay plugged in) | last line `[HH:MM:SS] DONE <device> serial=… <image> sha256=<the build summary's 12 hex>`, exit 0; then the display, both halves typing, or the flashed half typing and lit (re-enumeration does not show which image booted). `TIMES` counts each field from the 1200 baud touch; the Imprint Dongle's phases took mount 2.2-2.6 s, copy 9.5-12.2 s, re-enumeration 0.7-1.3 s (2026-09-27, t-eray, #222); a half's: mount 2.6-2.9 s, volume gone 4.0-4.3 s (an unchanged image), back with its port 5.0-5.3 s (2026-10-19, t-y6dz, two runs per half) |
-| Flash the halves and the Imprint Dongle by double-tap (the first image with the 1200 baud entry, a `_RESET` flow, a failed run) | `./scripts/flash-watch.sh` or `./scripts/flash-reset.sh` (`--yes` skips the prompt), then double-tap one device at a time, the left half before the right (the mount order decides which is which); after a reset build, the order of [docs/recovery.md](docs/recovery.md) B (from source, not yet run on hardware) | `[HH:MM:SS] ALL DONE: left + right + dongle` (flash-reset.sh adds ` (NVS wiped)`), exit 0 |
-| Find canon's devices | `python3 scripts/dongle.py list` | each of the four targets with its `/dev/cu.*` port, `location=… serial=…`, `port free` (a half by its stamp: the right half's product string is empty); `/Volumes/XIAO-SENSE  not mounted`; `flashers  none running` |
-| Is the firmware on USB what origin/main builds? | `python3 scripts/dongle.py check [--json]` (after `git fetch`; opens no port) | one line per device and absent target: `imprint_dongle  current  stamp=<12 hex>  main=<12 hex>  serial=…  product="Imprint Dongle"`; exit 0 when every device is `current` (absent targets count as fine), 1 for `behind` (`since=<commits>`), `off-main`, `debug` (`inputs=current\|behind\|off-main`), `unstamped`; 3 when the digests could not be computed |
-| See the Prospector Dongle's screen, dark or lit | `python3 scripts/dongle.py shot --out <scratch>/shot.png` (never inside a git work tree; refuses while a log reader holds the port), then Read the PNG | stdout the PNG's path, stderr `dongle.py shot: 280x240 in N bands, CRC-32 ok, …` |
-| Pick or ask the halves' effect (the pick) | `python3 scripts/dongle.py effect [--wait N] [<name> …] [RRGGBB]` (`thin-ring`, `disc`, `stain`, `cross-ring`, `beams`, `water`, `dart`, `heatmap`, `layer-keys`, one or more, then one colour at most; none = ask; `--daily` in place of them = the effect of the day, the eight press effects in that order at the local date's ordinal modulo eight, no colour; the same refusals and `--wait` as palette, below) | stdout `effect ok` and the names, then the colour when one was given (pick; `--daily` first says on stderr `the effect of <date> is <name> (day <ordinal>, <i> of the 8 in the round)`) or `effect <names> [RRGGBB]` / `effect none` (ask; `none` until the Mac's first pick, the halves then drawing the crossing ring), exit 0; the next key on a lit half draws the picked effect (`layer-keys`: a held Number, Symbol 1, Symbol 2 or Function layer lights its keys, all on the right half; a held Vkey layer fifteen on each half; an arrow layer or a key alone nothing), every effect in that one colour while one is set (the stain's dye too) and in the palette's colours without; a logging image: `effect: <mask> rrggbb stored` on a half, `effect: pick <mask> rrggbb from …` and `effect: resent to half N` on the dongle (`<mask>` the pick's bits in eight hex digits, `00000100` for `layer-keys`; `rrggbb` is `000000` without a colour) |
-| Pick or ask the halves' intro (the boot light's show) | `python3 scripts/dongle.py intro [--wait N] [<name>]` (`bands`, `star-waves`, one; none = ask; the same refusals and `--wait` as palette, below) | stdout `intro ok` and the name (pick) or `intro <name>` / `intro none` (ask; `none` until the Mac's first pick, the halves then playing the star waves), exit 0; the next boot light on a half (a cable plugged in, or a boot) plays the picked intro: the bands a second, the star waves ten; a logging image: `intro: 0000000X stored` on a half, `intro: pick 0000000X from …` and `intro: resent to half N` on the dongle |
-| Pick or ask the tempo (the effects faster the faster you type) | `python3 scripts/dongle.py tempo [--wait N] [on \| off]` (none = ask; the same refusals and `--wait` as palette, below) | stdout `tempo ok on` / `tempo ok off` (pick) or `tempo on` / `tempo off` / `tempo none` (ask; `none` until the Mac's first pick, the halves then running it), exit 0; on, the next thin ring, disc, stain's ring, crossing ring, beams, water or dart run up to twice as fast while the user types eight a second; a logging image: `tempo: 0000000X stored` on a half, `tempo: pick 0000000X from …` and `tempo: resent to half N` on the dongle |
-| Set or ask the halves' LED colour (the palette) | `python3 scripts/dongle.py palette [--wait N] [RRGGBB …]` (one to six colours = slots 0…, none = ask; refuses while a log reader holds the port; no Imprint Dongle on USB = exit 1, and no retry unless `--wait N` polls for it first, every 0.5 s, and asks again while it answers `not ready`: a KVM switch hides it, and may have rebooted it) | stdout `palette ok` and the six `RRGGBB` (set) or `palette RRGGBB …` / `palette none` (ask; `none` also from a device flashed across the four-to-six-slot change, until the next set), exit 0; with `--wait` also stderr `dongle.py: waited N s for the "Imprint Dongle"` and, while a rebooted dongle's settings load, `palette error: not ready …; asking again`; the next effect on a lit half takes the new colours; a logging image: `slots 0-1 … stored` on a half, `N colour(s) from …` and `resent to half N` on the dongle |
+| image を作る | `./scripts/build-zmk.sh <targets> [--logging]` | `images:` の行 `firmware/<name>.uf2  <12 hex>  FLASH … RAM …`、続いて `revisions: zmk …, zmk-keyboards …, zmk-vfx-beacon <hash> (pin), zmk-vfx-lantern <hash> (pin)`（`--module` の tree は `<dir> @ <describe> (--module)`） |
+| USB につないだどれか 1 つの装置を、double-tap なしで flash する | `./scripts/flash-dongle.sh <prospector \| imprint_dongle \| imprint_left \| imprint_right \| image.uf2>`（`--dry-run` は確認だけ、`--wait N` は KVM switch が隠した dongle を待つ、`--reset` は `*_RESET*` 用。half は、data ケーブルで USB から給電している間だけ flash できる。左右とも挿したままでよい） | 最後の行が `[HH:MM:SS] DONE <device> serial=… <image> sha256=<the build summary's 12 hex>` で、exit 0。その後に、画面が出るか、左右の half で打てるか、flash した half で打てて光る（再列挙しただけでは、どの image が起動したかは分からない）。`TIMES` は、各項目を 1200 baud の touch から数える。Imprint Dongle の各段階は、mount が 2.2-2.6 秒、copy が 9.5-12.2 秒、再列挙が 0.7-1.3 秒（2026-09-27、t-eray、#222）。half は、mount が 2.6-2.9 秒、ボリュームが消えるのが 4.0-4.3 秒（変わっていない image）、port と一緒に戻るのが 5.0-5.3 秒（2026-10-19、t-y6dz、half ごとに 2 回） |
+| half と Imprint Dongle を double-tap で flash する（1200 baud の入口を持つ最初の image、`_RESET` の手順、失敗した run） | `./scripts/flash-watch.sh` か `./scripts/flash-reset.sh`（`--yes` で確認を飛ばす）を動かし、装置を 1 つずつ double-tap する。左の half を右より先にする（mount の順で左右が決まる）。reset の build の後は、[docs/recovery.md](docs/recovery.md) の B の順（source から読んだもので、実機ではまだ動かしていない） | `[HH:MM:SS] ALL DONE: left + right + dongle`（flash-reset.sh では ` (NVS wiped)` が付く）、exit 0 |
+| canon の装置を探す | `python3 scripts/dongle.py list` | 4 つの target のそれぞれに、`/dev/cu.*` の port、`location=… serial=…`、`port free`（half は stamp で見分ける。右の half の product string は空）。`/Volumes/XIAO-SENSE  not mounted`、`flashers  none running` |
+| USB の firmware は、origin/main が build するものか | `python3 scripts/dongle.py check [--json]`（`git fetch` の後に。port は開かない） | 装置と、つながっていない target ごとに 1 行: `imprint_dongle  current  stamp=<12 hex>  main=<12 hex>  serial=…  product="Imprint Dongle"`。exit code は、すべての装置が `current` なら 0（つながっていない target は問題にしない）、`behind`（`since=<commits>`）、`off-main`、`debug`（`inputs=current\|behind\|off-main`）、`unstamped` なら 1、digest を計算できなければ 3 |
+| Prospector Dongle の画面を、消えていても点いていても見る | `python3 scripts/dongle.py shot --out <scratch>/shot.png`（git の work tree の中には決して書かない。log reader が port を持っている間は断る）を動かし、その PNG を Read で開く | stdout に PNG の path、stderr に `dongle.py shot: 280x240 in N bands, CRC-32 ok, …` |
+| half の effect を選ぶ、または聞く（pick） | `python3 scripts/dongle.py effect [--wait N] [<name> …] [RRGGBB]`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、`layer-keys` から 1 つ以上、その後に色を 1 つまで。何も付けなければ聞く。これらの代わりに `--daily` を付けると、その日の effect になる。押下の effect 8 つを上の順に並べ、その土地の日付の序数を 8 で割った余りで選び、色は付けない。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `effect ok` と名前、色を付けたならその色（`--daily` は、先に stderr に `the effect of <date> is <name> (day <ordinal>, <i> of the 8 in the round)` と出す）。聞いたときは、`effect <names> [RRGGBB]` か `effect none`（Mac が初めて選ぶまでは `none` で、その間 half は crossing ring を描く）。どちらも exit 0。点いている half の次のキーで、選んだ effect が描かれる（`layer-keys` では、押さえている Number、Symbol 1、Symbol 2、Function の layer が自分のキーを光らせ、そのキーはすべて右の half にある。押さえている Vkey layer は、half ごとに 15 個を光らせる。arrow layer と、キーだけの押下では、何も光らない）。色を設定している間は、どの effect もその 1 色で描き（stain の染めも）、設定が無ければ palette の色で描く。logging の image では、half に `effect: <mask> rrggbb stored`、dongle に `effect: pick <mask> rrggbb from …` と `effect: resent to half N` が出る（`<mask>` は pick の bit を hex 8 桁で書いたもので、`layer-keys` なら `00000100`。色が無ければ `rrggbb` は `000000`） |
+| half の intro（boot light に流れるもの）を選ぶ、または聞く | `python3 scripts/dongle.py intro [--wait N] [<name>]`（`bands` か `star-waves` のどちらか 1 つ。何も付けなければ聞く。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `intro ok` と名前。聞いたときは、`intro <name>` か `intro none`（Mac が初めて選ぶまでは `none` で、その間 half は star waves を流す）。どちらも exit 0。half の次の boot light（ケーブルを挿したとき、または起動）で、選んだ intro が流れる。bands は 1 秒、star waves は 10 秒。logging の image では、half に `intro: 0000000X stored`、dongle に `intro: pick 0000000X from …` と `intro: resent to half N` が出る |
+| tempo（速く打つほど effect が速くなる）を選ぶ、または聞く | `python3 scripts/dongle.py tempo [--wait N] [on \| off]`（何も付けなければ聞く。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `tempo ok on` か `tempo ok off`。聞いたときは、`tempo on` か `tempo off` か `tempo none`（Mac が初めて選ぶまでは `none` で、その間 half では tempo が働く）。どちらも exit 0。on なら、次の thin ring、disc、stain の輪、crossing ring、beams、water、dart は、ユーザーが 1 秒に 8 回打っている間、最大 2 倍の速さで進む。logging の image では、half に `tempo: 0000000X stored`、dongle に `tempo: pick 0000000X from …` と `tempo: resent to half N` が出る |
+| half の LED の色（palette）を設定する、または聞く | `python3 scripts/dongle.py palette [--wait N] [RRGGBB …]`（1 色から 6 色を、slot 0 から順に入れる。何も付けなければ聞く。log reader が port を持っている間は断る。USB に Imprint Dongle が無ければ exit 1 で、再試行はしない。`--wait N` を付けると、先に dongle を 0.5 秒ごとに探し、`not ready` と答える間は聞き直す。KVM switch は dongle を隠し、再起動させていることもある） | 設定したときは、stdout に `palette ok` と 6 つの `RRGGBB`。聞いたときは、`palette RRGGBB …` か `palette none`（slot が 4 つから 6 つになった変更をまたいで flash した装置も、次に設定するまで `none`）。どちらも exit 0。`--wait` を付けると、stderr にも `dongle.py: waited N s for the "Imprint Dongle"` と出て、再起動した dongle が設定を読み込んでいる間は `palette error: not ready …; asking again` と出る。点いている half の次の effect が、新しい色になる。logging の image では、half に `slots 0-1 … stored`、dongle に `N colour(s) from …` と `resent to half N` が出る |
 
-- **`ERROR … no bootloader volume` or `went away before the copy` once: stop; no other keyboard
-  device is tried.** flash-dongle.sh enforces it with a latch (`~/.cache/zmk-canon/flash-dongle.latch`,
-  its header, which lists the other runs that set it: a copy that hung, a volume that stayed
-  mounted): after such a run it refuses the Imprint Dongle and the halves, `--dry-run` included,
-  until a run ends in `DONE` (the Prospector Dongle is the canary: no keyboard) or the Mac reboots.
-  The device sits in its bootloader and types nothing (the Imprint Dongle: the whole keyboard, so
-  the user cannot even type an instruction) until replugged. On 2026-10-19 six runs in a row failed
-  this way (the Imprint Dongle and the left half twice each, the Prospector Dongle twice, two
-  sessions) after the LG monitor's hub (USB location `0x0211x000`, both dongles and the halves) had
-  re-enumerated three times (18:25-19:04, a KVM switch?), while six runs through the same hub
-  earlier that day had passed: `/usr/bin/log show --info --debug --predicate 'sender ==
-  "IOUSBMassStorageDriver"'` (zsh's builtin `log` prints nothing) showed the bootloader's first
-  WRITE failing on its bulk OUT endpoint 0x03 with `0xe00002ed` (not responding) five times about
-  0.4 s apart, macOS resetting the device each time and then terminating the driver, the bootloader
-  re-enumerating without it; READ and the CDC port kept working, and Chrome's user client was not
-  it (its open fails the same way during a good run). A reboot of the Mac cleared it (23:32; the
-  Prospector Dongle at 23:36 with no WRITE timeout in the log, then the Imprint Dongle, through the
-  same hub). **The state lies with the monitor hub's 4-port downstream hub (`0x1a40/0101`, a
-  single-TT hub, `bDeviceProtocol` 1, that every canon device hangs off at 12 Mbps; at
-  `0x02110000` until 2026-10-21, at `0x02120000` since, t-skdt), in the hub or in the Mac's
-  handling of it, not measured which: unplugging that hub from the monitor and plugging it back
-  cleared it once, and a reboot of the Mac each of the four times it was tried (2026-10-19, 10-20
-  and 10-21, t-skdt; 2026-11-16, t-xe2q)** (2026-10-20, t-v31c): three more runs had failed the same way
-  at 09:26-09:49 on port 4 after the monitor's hub had reconnected at 09:12-09:16, the evening's
-  on ports 1 and 3 that passed at other times, and the same device, cable, port and image had
-  failed at 23:08 and passed at 23:36; the host's re-enumeration of the hub (a bus reset, the hub
-  powered throughout) and a replug of the device did not clear it, 26 s without power at 10:27
-  did (Prospector Dongle `DONE` at 10:29 and 10:31 on port 4, the write's only log line the normal
-  `0xe0005000 (pipe stalled)` at its reboot). That afternoon it did not (t-gsm2): after runs failed
-  at 14:52-14:58, the hub went without power for about 11 s and then about 20 s, the Prospector
-  Dongle failed the same way after each, and a reboot of the Mac cleared it (`DONE` at 15:07).
-  Nor on 2026-10-21: the hub came back at another port of the monitor's hub (`0x0212xxxx`; the
-  record infers a replug of unknown length) and the Prospector Dongle failed again before the
-  reboot (t-skdt). Whether a longer time without power is what the hub needs, and what puts it
-  into the state, is open: by the morning of 2026-10-20, three of four reconnections of the
-  monitor's hub (a KVM switch) had been followed by it (t-v31c); that afternoon it came with no
-  switch, after a run had passed at 14:42 (t-gsm2); and on 2026-10-21 runs passed after each of
-  three reconnections (t-skdt). On 2026-11-16 two Prospector Dongle runs failed (15:05, the volume
-  gone before the copy; 15:10, gone 3 s into it and no port within 30 s, the log's five resets and
-  the driver terminated), whether the hub was replugged between them is not recorded, and after
-  the reboot both dongles flashed (15:36, 15:38; t-xe2q).
-  Recovery: replug the stranded device, unplug the 4-port hub at the monitor for 30 s or more and
-  plug it back, one Prospector Dongle run; if that fails the same way, reboot the Mac and run the
-  Prospector Dongle again; then the keyboard devices. The devices stay on that hub (the external
-  drives sit on the Mac's own ports, the Imprint devices on the monitor: the layout is fixed).
-- **A test never runs the sprite sender's `daily` without `--dry-run`, nor `send`**: any build on this
-  Mac, a bare `swift build` in a scratch copy too, reaches the real Prospector Dongle over BLE, and the
-  sprite room keeps no copy of what it overwrites; a replug or a flash does not bring it back
-  (2026-11-05, e-ehzy: a review's scripts overwrote it four times, each sure its run stopped before
-  the send). A brief for an agent says so in words. To see the path past `--dry-run`, stub `Sender` in
-  a copy and check that the stub took. `report` only reads.
-- An unchanged image copies in about 3 s, not 24 s (Prospector Dongle, bootloader 0.6.1, 2026-09-26:
-  it skips matching pages, `src/flash_nrf5x.c`, and finishes only once every block has arrived,
-  `src/usb/msc_uf2.c`): not a truncated copy.
-- `python3 scripts/dongle.py log prospector imprint_dongle --seconds N [--grep RE] [--out FILE]`:
-  lines `MM-DD HH:MM:SS.mmm <device>`, a bar, the text; exit 0 at the deadline, 1 if a device never
-  appeared; 115200 only; follows a dongle through a reboot (start it before a flash for the boot
-  log); drops key-event lines unless `--raw`. ZMK logs there only in a `--logging` image (a 4 KiB
-  CDC ring keeps the boot log; ZMK at INFO); zmk-vfx-beacon's CLAUDE.md explains its periodic lines.
-  Never write log output into a repository, nor paste `--raw` lines anywhere: they carry keystrokes.
-- Split battery and connection lines are ZMK DEBUG: build `imprint_dongle --logging --kconfig
-  CONFIG_ZMK_LOGGING_MINIMAL=n`, flash `firmware/imprint_dongle-logging-kconfig.uf2`, read with
-  `--grep '(?i)battery level|connected'`. DEBUG overflows the boot log and logs keycodes:
-  power-cycle a half to see a connect; flash the product image back afterwards. A plain `--logging`
-  image shows levels only in zmk-vfx-beacon's minute line (`--grep 'battery [0-9]+/[0-9]+'`).
+- **`ERROR … no bootloader volume` か `went away before the copy` が 1 度出たら止まる。ほかの keyboard の装置を
+  試さない**。flash-dongle.sh は、これを latch で守らせる（`~/.cache/zmk-canon/flash-dongle.latch`。その header
+  に、latch を掛けるほかの run も挙げてある: 止まったままの copy、mount されたままのボリューム）。そうした run
+  の後は、`DONE` で終わる run があるか、Mac を再起動するまで、`--dry-run` も含めて Imprint Dongle と half を
+  断る（Prospector Dongle は keyboard ではないので、先に試す装置になる）。装置は bootloader に入ったままになり、
+  挿し直すまで何も打てない（Imprint Dongle なら keyboard 全体が打てなくなり、ユーザーは指示を
+  打つこともできない）。2026-10-19 には、6 回の run が続けてこの形で失敗した（Imprint Dongle と左の half が
+  2 回ずつ、Prospector Dongle が 2 回。2 つのセッション）。その前に、LG のモニターのハブ（USB の location は
+  `0x0211x000`。dongle 2 つと half がつながる）が、3 回再列挙していた（18:25-19:04、KVM switch か）。
+  同じ日のそれより前には、同じハブを通した 6 回の run が成功していた。
+  `/usr/bin/log show --info --debug --predicate 'sender == "IOUSBMassStorageDriver"'`（zsh の builtin の `log`
+  は何も出さない）では、bootloader の最初の WRITE が、bulk OUT endpoint 0x03 で `0xe00002ed`（応答なし）
+  となって、約 0.4 秒おきに 5 回失敗していた。macOS はそのたびに装置をリセットし、最後に driver を終わらせ、
+  bootloader は driver なしで再列挙した。READ と CDC port は動き続けた。Chrome の user client は原因ではなかった
+  （その open は、成功する run の間も同じ形で失敗する）。Mac の再起動で直った（23:32。Prospector Dongle は、
+  23:36 に log に WRITE の timeout なしで成功し、続いて Imprint Dongle も、同じハブを通して成功した）。**この
+  状態は、モニターのハブの下流にある 4 port のハブ（`0x1a40/0101`、single-TT のハブ、`bDeviceProtocol` 1。canon
+  の装置はすべて、ここに 12 Mbps でつながる。2026-10-21 までは `0x02110000`、それからは `0x02120000` にある、
+  t-skdt）のところにある。ハブの中か、Mac のハブの扱いかは、測っていない。そのハブをモニターから抜いて
+  挿し直すと、1 度は直った。Mac の再起動は、試した 4 回とも効いた（2026-10-19、10-20、10-21、t-skdt。
+  2026-11-16、t-xe2q）**（2026-10-20、t-v31c）。ほかにも 3 回の run が、09:26-09:49 に port 4 で同じ形で
+  失敗していた。モニターのハブが 09:12-09:16 に再接続した後だった。前の晩の失敗は port 1 と 3 で、どちらもほかの
+  時刻には成功していた。同じ装置、ケーブル、port、image が、23:08 に失敗し、23:36 に成功していた。ホストによる
+  ハブの再列挙（bus reset で、ハブの電源は入ったまま）と、装置の挿し直しでは直らなかった。10:27 に電源を
+  26 秒切ると直った（Prospector Dongle が、port 4 で 10:29 と 10:31 に `DONE`。書き込みについて log に出たのは、
+  再起動のときの正常な `0xe0005000 (pipe stalled)` だけ）。その日の午後は、電源を切っても直らなかった
+  （t-gsm2）。14:52-14:58 に run が失敗した後、ハブの電源を約 11 秒、続いて約 20 秒切ったが、Prospector Dongle
+  はどちらの後も同じ形で失敗し、Mac の再起動で直った（15:07 に `DONE`）。2026-10-21 も直らなかった。ハブは、
+  モニターのハブの別の port に戻り（`0x0212xxxx`。記録からは、長さの分からない挿し直しと推測される）、再起動の
+  前に Prospector Dongle がまた失敗した（t-skdt）。ハブの電源をもっと長く切ればよいのか、何がハブをこの
+  状態にするのかは、分かっていない。2026-10-20 の朝までは、モニターのハブの再接続（KVM switch）4 回のうち 3 回の
+  後に、この状態になっていた（t-v31c）。その日の午後は、14:42 に run が成功した後、切り替えなしでこの
+  状態になった（t-gsm2）。2026-10-21 は、3 回の再接続のどの後にも run が成功した（t-skdt）。2026-11-16 には、
+  Prospector Dongle の run が 2 回失敗した。15:05 は、copy の前にボリュームが消えた。15:10 は、copy を始めて
+  3 秒で消え、30 秒以内に port が戻らず、log には 5 回のリセットと driver の終了があった。その間にハブを
+  挿し直したかは、記録に無い。再起動の後は、dongle を 2 つとも flash できた（15:36、15:38。t-xe2q）。復旧:
+  取り残された装置を挿し直し、4 port のハブをモニターの側で 30 秒以上抜いてから挿し直し、Prospector Dongle の
+  run を 1 回行う。同じ形で失敗したら、Mac を再起動し、もう一度 Prospector Dongle の run を行う。その後に、
+  keyboard の装置を flash する。装置は、そのハブにつないだままにする（外付けドライブは Mac 本体の port に、
+  Imprint の装置はモニターにつなぐ。この配置は決まっている）。
+- **test では、sprite sender の `daily` を `--dry-run` なしで動かさず、`send` も決して動かさない**: この Mac の
+  build は、scratch の写しでの素の `swift build` も含めて、BLE で本物の Prospector Dongle に届く。sprite room
+  は、上書きしたものの写しを持たない。挿し直しても flash しても、元に戻らない（2026-11-05、e-ehzy: review の
+  script が 4 回上書きした。どれも、自分の run は送信の前に止まると思っていた）。agent への指示には、これを
+  言葉で書く。`--dry-run` の先の処理を見るには、写しの中で `Sender` を stub にし、stub が効いたことを確かめる。
+  `report` は読むだけ。
+- 変わっていない image の copy は、24 秒ではなく約 3 秒で終わる（Prospector Dongle、bootloader 0.6.1、
+  2026-09-26）。同じ page は飛ばし（`src/flash_nrf5x.c`）、すべての block が届いて初めて終わる
+  （`src/usb/msc_uf2.c`）ので、途中で切れた copy ではない。
+- `python3 scripts/dongle.py log prospector imprint_dongle --seconds N [--grep RE] [--out FILE]`: 行は
+  `MM-DD HH:MM:SS.mmm <device>`、縦棒、本文の順。期限で exit 0、装置が 1 度も現れなければ 1。115200 だけ。dongle
+  の再起動をまたいで追う（起動時の log を取るなら、flash の前に始める）。`--raw` が無ければ、キーの event の行を
+  捨てる。ZMK がそこに log を出すのは、`--logging` の image だけ（4 KiB の CDC の ring が起動時の log を保つ。
+  ZMK は INFO）。定期的に出る行は、zmk-vfx-beacon の CLAUDE.md が説明している。log の出力を repo に決して
+  書かず、`--raw` の行をどこにも貼らない。打鍵が入っているからである。
+- split の電池と接続の行は、ZMK の DEBUG で出る:
+  `imprint_dongle --logging --kconfig CONFIG_ZMK_LOGGING_MINIMAL=n` を build し、
+  `firmware/imprint_dongle-logging-kconfig.uf2` を flash し、`--grep '(?i)battery level|connected'` で読む。
+  DEBUG は起動時の log をあふれさせ、keycode も log に出す。接続を見るには、half の電源を入れ直す。終わったら、
+  製品の image を flash し直す。素の `--logging` の image では、残量は zmk-vfx-beacon の 1 分ごとの行にだけ
+  出る（`--grep 'battery [0-9]+/[0-9]+'`）。
 
-## Invariants
+## 不変条件（Invariants）
 
-- **The west manifest is [config/west.yml](config/west.yml), with the repository root as topdir**,
-  so never `west init` / `west update` in the repository: the work tree would take clones of zmk,
-  zephyr and every module (build-zmk.sh builds in its workspace copy). Besides ZMK it lists three
-  modules (zmk-keyboards' imported manifest adds `zmk-pmw3610-driver`):
-  - **Cyboard `zmk-keyboards` at branch `zephyr-4.1`, never `main`**: since 2026-07-07 `main` pins ZMK
-    `v0.3.0` with the HWv1 `assimilator-bt` (`boards/arm/`), which fails against zmk@main with
-    `Kconfig/soc/Kconfig.defconfig not found` on the two assimilator-bt targets (a partial red, first
-    in CI on 2026-07-11, while canon's then-local `imprint_dongle` shield stayed green). The HWv2
-    board is on `zephyr-4.1`, as Cyboard's own west.yml says; kept 2026-07-30 (t-wz4k).
-  - **Own `zmk-vfx-beacon`, pinned by commit SHA** so that canon takes a change without a zmk-vfx-beacon
-    release (2026-09-26, t-5gxp): the `prospector` shield and the Imprint Dongle's status
-    broadcaster (payload: its `src/status_payload.h`). Bump the SHA by hand after a merge there.
-  - **Own `zmk-vfx-lantern`, pinned by commit SHA the same way** (2026-10-19, t-26y4): the halves' key
-    LEDs, lit only while USB powers the half and it is in use, and the boot light; the LED rail is
-    its (the invariant below). Bump the SHA by hand after a merge there.
-    - What the LEDs show is the user's pick on hardware (t-skdt, t-5v1f, t-6ttk, t-5hqx;
-      `config/imprint_left.conf` carries the lines and says why, `imprint_right.conf` the same
-      lines): no picture, every key black while lit (`CONFIG_LANTERN_NO_PICTURE`, the countdown off
-      with it, `CONFIG_LANTERN_COUNTDOWN=n`); an intro as the boot light and at every cable plugged
-      in, two built into the image (the glossary: intro): the bands, a second of the palette's bands
-      (`CONFIG_LANTERN_INTRO_BANDS`), and the star waves (ten seconds in red, blue and green only,
-      never white, from the outer keys to the thumbs and back, `CONFIG_LANTERN_INTRO_STAR_WAVES`;
-      the glossary: star waves); and after a key press, or while a layer is held, the effect (the
-      glossary: effect, thin ring, disc, stain, crossing ring, beams, water, dart, heatmap, layer
-      keys), nine built into the image (`CONFIG_LANTERN_THIN_RING`, `CONFIG_LANTERN_DISC`,
-      `CONFIG_LANTERN_STAIN`, `CONFIG_LANTERN_CROSS_RING`, `CONFIG_LANTERN_BEAMS`,
-      `CONFIG_LANTERN_WATER`, `CONFIG_LANTERN_DART`, `CONFIG_LANTERN_HEATMAP`,
-      `CONFIG_LANTERN_LAYER_KEYS`), with the tempo (`CONFIG_LANTERN_TEMPO`; the glossary: tempo):
-      the effects that grow with a press's age (the thin ring, the disc, the stain's ring, the
-      crossing ring, the beams, the water, the dart) run up to twice their speed at eight presses a
-      second over the last two seconds, both halves' presses counted, eased so that no ring jumps;
-      the heatmap and the layer keys keep their own time. The countdown (the glossary) and the
-      other pictures (the bands, the solid, the gradient, the scatter) stay in the module for a
-      trial image (`--kconfig`); `CONFIG_LANTERN_BRIGHTNESS` (the module's default, 16 %) sets the
-      frame's cap, under which an effect draws at full brightness.
-    - The picks say which intro plays, which effects draw and whether the tempo runs, one
-      mechanism in the module (`src/pick.c`), a word and a behavior each:
-      `python3 scripts/dongle.py <word> …` hands the Imprint Dongle a line on its CDC ACM port
-      (`<word>` alone asks; the replies `<word> ok …`, `<word> …`, `<word> none`,
-      `<word> error: …`), the dongle stores the pick in NVS (`lantern/<word>/mask`) and forwards it
-      to both halves through the behavior node `<word>` of `config/imprint_behaviors.dtsi` (one
-      invocation, param1 = a mask of the module's bits for the word), and each half stores it and
-      follows what it picks among what the half builds; until the Mac's first pick, or when the
-      stored pick names nothing the half builds, the default below. The names and bits are the
-      module's table for the word and the list of the same names, in the table's order, in
-      `scripts/lantern_line.py`: a new name lands in both, with its conf line and its glossary entry,
-      in one PR.
-      - `effect` (`thin-ring`, `disc`, `stain`, `cross-ring`, `beams`, `water`, `dart`, `heatmap`,
-        `layer-keys`: the module's `LANTERN_EFFECT_LIST`, its `src/effect.h`, each line an entry
-        defined in a file under its `src/effects/`, the stain's in the thin ring's, and `EFFECTS`):
-        one or more names, one at a time today, two or more drawing
-        together, then a colour, one at most (t-rgp5): every picked effect then draws in that one
-        colour, the stain's dye too, in place of the colour sources below, and a pick without one
-        returns to them; the reply gives the colour last when one is set, the NVS value holds the
-        mask and then the colour, and param2 is the colour (`0xRRGGBB`, 0 for the effects' own
-        colours). Default: the crossing ring, the user's highest mark
-        (`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`, the module's choice `LANTERN_EFFECT_DEFAULT`;
-        its colour `CONFIG_LANTERN_EFFECT_COLOUR`, left at 0 = the palette's). Bits 7 and 9 are no
-        effect's, so `layer-keys` is bit 8, mask `0x100`, and `heatmap` bit 10, `0x400`, the line
-        above the layer keys, which stay the table's last line. The colour on hardware 2026-10-27
-        (t-rgp5, the pinned images of zmk-vfx-lantern 3b6c21e on all three): `effect stain FF0000` dyed
-        red on a half, `effect stain` returned it to the palette's colours, and the dongle's stored
-        pick survived the flash from the image before the colour (`effect dart` answered before and
-        after, the four-byte mask read with the colour 0).
-      - `intro` (`bands`, `star-waves`: the module's `LANTERN_INTRO_LIST`, its `src/intro.h`, and
-        `INTROS`; t-qvgv):
-        one name, played at a half's next boot light (boot, or a cable plugged in). Default: the
-        star waves (`CONFIG_LANTERN_INTRO_DEFAULT_STAR_WAVES`).
-      - `tempo` (`on` bit 0, `off` bit 1: the module's `LANTERN_TEMPO_LIST`, its `src/tempo.h`,
-        and `TEMPOS`; t-6ttk, 2026-11-02): one state, followed at a half's next frame. Default: the tempo runs (the
-        module's `CONFIG_LANTERN_TEMPO_DEFAULT`, y). On hardware 2026-11-02 (trial images of
-        zmk-vfx-lantern 4d95faf on both halves, the dongle unchanged, the pick cross-ring): the user's
-        OK on sight; the pick is on hardware from the pin bump.
-      - The module also lets a split central's keymap bind `&effect <mask> <colour>`, its node
-        `effect_next` (the next effect in turn), `&intro` or `&tempo`, for a keyboard without a
-        host: canon's keymap binds none of them, the Mac picks (t-5hqx),
-        `config/imprint_behaviors.dtsi` declares no `effect_next` node (so
-        `CONFIG_LANTERN_EFFECT_NEXT` stays out of the dongle's `.config`), and none is verified on
-        hardware.
-    - The colours are the palette (the glossary; t-k9e9; six slots since t-0967): six colours
-      `python3 scripts/dongle.py palette RRGGBB…` hands the Imprint Dongle the same way (`palette`
-      alone asks; the replies `palette ok …`, `palette …`, `palette none`, `palette error: …`); the
-      dongle stores them in NVS (`lantern/palette/colours`) and forwards them through the behavior
-      node `palette`. The crossing ring's and the beams' colour is the pressed key's band
-      (`config/lantern_keys.dtsi` slots: 0..4 left to right in five bands across both halves, which
-      show nowhere else now but in the bands intro), the water's the palette's first colour on a
-      crest and its last in a trough, the dart's the palette from its first colour at the pressed
-      key to its last a board's width on (the glossary's palette entry has every effect's). Every
-      device, the dongle too, ignores a stored palette of another slot count (an image from before
-      t-0967) at load, so the dongle answers `palette none` until the Mac sends again. The daily
-      palette (t-0967): the five colours of the sprite GIF the sprite sender last sent, from
-      zmk-vfx-beacon's `sprite-sender colours`, which the LaunchAgent in dotfiles hands to
-      `dongle.py palette --wait 600` after each successful swap (since 2026-10-21; the values are
-      GIF-derived: never in a commit, PR or doc, the Privacy section). The daily effect (t-2d9r):
-      `dongle.py effect --daily`, the fourth stage of the same run, after the palette, picks the
-      press effect of the day without a colour (`DAILY_EFFECTS` in `scripts/lantern_line.py`, `EFFECTS`
-      without `layer-keys`, at the local date's `toordinal()` modulo their count: no state file,
-      the same name on any machine on the same date; the layer keys never join the round, since
-      alone they light nothing for a press, t-gwsw's layering), so the halves draw a new effect
-      each morning in the day's palette; a stored pick of the layer keys is replaced by it. A new
-      press effect joins the round by joining `EFFECTS`.
-    - ZMK's split transport names a behavior by its node name, so `palette`, `hit`, `layer`,
-      `effect`, `intro` and `tempo` are the same nodes on all three imprint targets (the keymap's
-      behaviors), and the dongle builds the module's palette, picks, hit and layer sides (the
-      Prospector Dongle none of the module). The dongle resends the palette and the picks a second
-      after each battery report of a half, the first of which follows every reconnection (ZMK
-      4dd95d78 raises no central-side connection event), so a half that was away gets them all
-      when it is back; a half writes NVS only for a changed palette or pick. A disconnection counts
-      as a report of 0 too (the module's `src/palette.c`): ZMK drops that resend to the absent half
-      with up to six `Source not connected` lines in the dongle's log, which are no fault. A reply's
-      `ok` says the dongle stored and queued, not that a half has it: a palette set of any count (the
-      slots not sent are cleared to black, which the halves show as slot 0), or a resend, queues three
-      split invocations a half (two slots each), and each pick one more, so
-      `config/imprint_dongle.conf` sets `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` (six
-      a half, both halves resent at once; ZMK's default 5: a put into a full queue waits 100 ms for
-      the drain and then drops the oldest, only when the drain stalls on a half that stopped
-      acknowledging, never on an idle link; the module's `src/pick.c` asserts the size).
-    - The hit: the dongle relays each half's key presses to the other half through the behavior
-      node `hit` (the module's `src/hit.c`, `CONFIG_LANTERN_HIT` on by the node), only to a half
-      whose link is at peripheral latency 0, which a half asks for while USB powers it (the
-      module's `src/latency.c`), so a half on battery, dark, gets nothing. The crossing ring needs
-      it, the beams' row beam crosses the split by it, the thin ring, the disc, the water and the
-      dart draw the other half's presses with it, the stain dyes with it, the tempo counts the
-      other half's presses by it, and the wake lights a half dark for idle at it (the rail
-      invariant below).
-    - The layer keys need the behavior node `layer` (t-6ttk; `CONFIG_LANTERN_LAYER` on by the
-      node, as the hit's): the dongle, where the keymap runs, sends the halves which keys the
-      highest held layer named in its `layers` pairs binds to something of its own (neither
-      `&none` nor `&trans` nor the same behavior and parameters as Base at that key) and the
-      palette slot of its colour (`config/imprint_behaviors.dtsi`: Number 0, Symbol 1 1, Symbol 2
-      3, Function 4, Vkey LL and LM 1, Vkey RM and RR 3, the arrow layers left out), a layer 60 ms
-      after it becomes the highest held one the pairs name and no layer at once, from the module's
-      relay queue (its `src/relay.c`, shared with the hit) to the halves at latency 0, and again
-      to a half whose link comes to latency 0; a half drops it when its link or its USB power
-      goes, and nothing of it is stored (the module's `src/layer.c`). So Number, Symbol 1, Symbol
-      2 and Function light keys of the right half only (10, 16, 16 and 12), each Vkey layer
-      fifteen on each half, and a held Ctrl or Alt thumb (`TU_LL`, `TU_LM`, which hold a Vkey
-      layer with the modifier) lights its Vkey layer's keys too. On hardware 2026-10-28 (the trial
-      images of zmk-vfx-lantern 959f194 on all three, the pick `layer-keys` alone): the user's OK on
-      sight.
-    - The heatmap on hardware 2026-11-02 (the trial images of zmk-vfx-lantern e470587 on all three, the
-      pick `heatmap` alone, both halves typed): the user's OK on sight, and the footprints (bit 9;
-      OK on sight that morning, the trial images of faedf33, in main for #305) dropped for it the
-      same day: the user kept one of the two "keys that stay lit after a press", so a stored pick
-      of bit 9 falls to the default.
-    - The scripts treat every project of west.yml's `akira-toriyama` remote alike (`stamp.py pins`;
-      t-66ww, 2026-10-19): the stamp takes its tree id, every build checks its clone out at the
-      pin, and `build-zmk.sh --module <dir>` builds a local tree of it, so a third module needs no
-      script change, only its project written like these two (`- name:` first,
-      `remote: akira-toriyama`, `revision:` a full commit SHA: a branch or tag fails
-      `stamp.py pins`, and the build; the glossary: own module).
-- **ZMK tracks `main`, never a tag**, against ZMK's advice: the HWv2 `assimilator-bt` needs Zephyr's
-  new hardware model; `v0.3.0` failed in `arch.cmake`: `Could not find ARCH=cyboard` (2026-05-17).
-- **No local boards or shields**: `imprint_dongle` went upstream with Cyboard#19 (merged
-  2026-07-28); canon's part is `config/imprint_dongle.{conf,overlay}`.
-- **eiji: [config/eiji_macros.dtsi](config/eiji_macros.dtsi) is the single source** of the `en_*`
-  labels: `python3 scripts/gen-eiji-drawer-map.py` writes the AUTO-GENERATED block of
-  `keymap_drawer.config.yaml` (never edit between its markers), checked by `verify-eiji-sync.yml`.
-- **vkey: `&vkey <id>` in [config/imprint.keymap](config/imprint.keymap) is the single source**
-  (node: `config/imprint_behaviors.dtsi`): `python3 scripts/gen-vkey-aliases.py` writes
-  `config/vkey-aliases.toml` for chord's `[v-key-aliases]` (pasted by hand into dotfiles), checked
-  by `verify-vkey-sync.yml`. Ids: `0x01` and a 30-id block per Vkey layer at `0x10`, `0x30`, `0x50`,
-  `0x70` (last `0x8D`). `0xA0`-`0xBF` is the ist dongle's (zmk-hid-host): chord maps ids in one
-  namespace per host, so a reused id fires ist's buttons; `decode()` refuses other ids.
-- **The USB product string `Imprint Dongle` is a contract**: chord's `VKeyHIDSource` finds the dongle
-  by it, and flash-dongle.sh / dongle.py (`DEVICES` in `scripts/usb_devices.py`) by it when the
-  device or image carries no firmware stamp (the stamp names the target first, 2026-10-19), as
-  VID/PID `0x1D50`/`0x615E` are ZMK's defaults
-  on all three dongles (the Imprint and ist dongles on one Mac, 2026-09-24; the Prospector Dongle's
-  shield sets only the product string). It comes from the upstream shield's `ZMK_KEYBOARD_NAME`:
-  never set `CONFIG_ZMK_KEYBOARD_NAME` for it in `config/`; an upstream rename changes chord's
-  `productName` and `DEVICES` at once.
-- **The USB manufacturer string is the firmware stamp, `ZMK Project (canon <shield> <12 hex><variant>)`**
-  (`scripts/stamp.py`, the glossary): a digest of what this repository feeds that target's build,
-  by content (`build.yaml`, `config/west.yml`, `scripts/zmk-west.sh`, every `patches/*/*.patch`,
-  the `config/` files ZMK's candidate rule reads for the shield and board plus their includes,
-  and the tree id of each own module's pin in place of its SHA), upstream left out; `<variant>` is
-  the image suffix without its leading `-sprite`. The manifests of #263 to #266 (zmk-vfx-lantern's
-  first) hashed its SHA as text: a device flashed from them reads `off-main` since t-66ww, until
-  it is flashed again. Comments and blank runs drop out of `config/`,
-  `build.yaml`, `west.yml` and `zmk-west.sh` (except Kconfig's `# CONFIG_X is not set`), so a
-  comment-only change to `config/` keeps every stamp (#248); a patch is hashed as it applies and
-  zmk-west.sh's messages count, so #242 moved them, and a pin bump moves all four targets, the
-  halves included. Never set `CONFIG_USB_DEVICE_MANUFACTURER` in `config/`, keep the string under
-  126 characters (a USB string descriptor's bLength), and never `--tag sprite`. `dongle.py check`
-  reads it with `kUSBVendorString` (never "USB Vendor Name") and compares it with `origin/main`
-  through the work tree's `stamp.py` (bumping its `ALGORITHM` turns every flashed device
-  `off-main` until it is flashed again); its lines and `--json` are the contract with the daily
-  check in dotfiles (t-ajkz: the LaunchAgent `org.nixos.canon-firmware-check`,
-  `system/modules/scripts/canon-firmware-check.py`, hourly 10:00-21:00 through the `canon-dongle`
-  wrapper, one terminal-notifier notification a day for a device that is not `current`, for the
-  check failing, and for seven days without a device; it fetches the clone's `origin/main` over
-  https each run and leaves the work tree alone). macOS's keyboard type is keyed on VID, PID and
-  country code, not the manufacturer, and chord matches the product string: the stamp changes neither (Imprint Dongle,
-  2026-10-13). The halves carry it too: plugged in to charge, they show it the same way
-  (the right half on 2026-10-19: it enumerates without a product string, and stamped it is reported
-  with its target; unstamped it would be reported without one).
-- **Cyboard's `ZMK_RGB_UNDERGLOW` default `y` reaches every target**: zmk-keyboards'
-  `boards/shields/imprint/Kconfig.defconfig` sets it outside any `SHIELD_` guard, so a target
-  without a `zmk,underglow` chosen node fails with `#error` in `rgb_underglow.c` (2026-09-25).
-  `config/imprint.conf` sets `CONFIG_ZMK_RGB_UNDERGLOW=n` for every imprint target, the halves included
-  since t-69g7 (zmk-vfx-lantern paints the strip itself and asserts the `n`: ZMK's tick would repaint
-  it; up to #268 the halves' confs set it back to `y` for the module), and `config/prospector.conf`
-  for the Prospector Dongle.
-- **The halves' LED rail (assimilator-bt P1.02) is zmk-vfx-lantern's, never ZMK's `ext_power` driver's**:
-  `config/lantern_rail.dtsi` (both halves' overlays) keeps the board's `EXT_POWER` node disabled,
-  holds the pin low with a hog until the module takes it, and declares the `lantern,rail` node;
-  `imprint_left.conf` / `imprint_right.conf` carry `CONFIG_ZMK_IDLE_TIMEOUT=300000`, the module's
-  idle rule (`CONFIG_LANTERN_OFF_WHEN_IDLE`, its default): five minutes without a key, sensor or
-  pointing
-  input on a half, and as long without a key press of the other half, which the dongle relays as
-  the hit (the wake, `CONFIG_LANTERN_WAKE_ON_HIT`, the module's default with `CONFIG_ZMK_SLEEP=n`;
-  t-6ttk, 2026-11-01: up to zmk-vfx-lantern 49e0eef each half counted for itself, so a half left
-  untouched for five minutes stayed dark while the other was typed and the crossing ring stopped at
-  it, the user's report of 2026-10-28; on hardware 2026-11-02, zmk-vfx-lantern#34's trial images on
-  both halves with a 20 s timeout and the pick `cross-ring`: two presses on one half past the
-  timeout, and the second's ring reached the other, both ways, the user's OK on sight), and its
-  LEDs go dark on USB too, lit again at the next
-  input of either half (the waking press itself draws no effect, the next does); a cable plugged
-  into an idle half plays the intro and goes dark again until its next key or the other half's
-  (the module's source says why nothing else lights it). The timeout is ZMK's, not the module's
-  (ZMK's activity state already counts the half's own inputs, and t-6ttk's effects read the same;
-  the wake runs the other half's presses against the same timeout on a clock of the module's,
-  since ZMK's activity cannot be moved from a module); with `CONFIG_ZMK_SLEEP=n` it moves nothing
-  else in a half but the battery sampling, paused while idle (the half's zmk.map, 2026-10-19), so
-  a half the wake keeps lit samples no battery.
-  Never re-enable the node: the driver turns the rail on at init and
-  restores a stored `ext_power/state/EXT_POWER` at settings load, and the left half's NVS holds off
-  (the stock keymap's `&ext_power EP_OFF`), which kept it dark while the right half lit (t-y4ec,
-  2026-10-19); erasing it is a settings reset, bonds included. No `&ext_power` or `&rgb_ug` key:
-  through the dongle a press never reaches the halves, and with the underglow off `&rgb_ug` has no
-  driver (zmk-vfx-lantern's CLAUDE.md). On battery the rail is off, as since #207 (10-18 mA per half at
-  rest with it on, 0.79 mA off; 2026-09-15). On hardware 2026-10-19 (t-26y4, both halves): the boot
-  light on battery, then dark; lit on plugging in and dark on unplugging, per half; lit through a
-  boot on USB.
-- **The Imprint Dongle builds with `CONFIG_BT_EXT_ADV` and a pool of two advertising sets**:
-  `CONFIG_BEACON_STATUS_BROADCAST` (`config/imprint_dongle.conf`) selects it for a second set, and the
-  host serves ZMK's legacy `bt_le_adv_start()` from the same pool, so the option also raises the
-  default of `CONFIG_BT_EXT_ADV_MAX_ADV_SET` to 2 (no line in `config/`; a pool below 2 fails
-  zmk-vfx-beacon's `BUILD_ASSERT`). Costs: about 34 KB flash and 11 KB RAM, the host on
-  extended HCI commands, and an extended scan following nearby AuxPtr fields, where ZMK's Zephyr
-  fork lacks upstream 5ce9d0c621 (an assert on an invalid `chan_idx`; if it bites, carry it in
-  `patches/zephyr/`). Hardware 2026-09-26/27 (t-eray): reconnects unchanged over 5 reboots and a
-  half's power cycle, 0 advertising errors, 255-269 payloads a minute.
-- **Both dongles mount the same `XIAO-SENSE` bootloader volume, and flash-watch.sh / flash-reset.sh
-  copy `imprint_dongle*.uf2` onto the first XIAO bootloader they see and the halves' images onto any
-  other**: never put the Prospector Dongle into its bootloader while they run, nor both dongles at
-  once. flash-dongle.sh guards this (their shared lock; no start while any UF2 volume is mounted; a
-  copy only onto the volume whose disk sits at that device's USB location, which its bootloader
-  keeps (the XIAOs 2026-09-26, the halves 2026-10-19), never onto a volume by name: both halves mount
-  as `ASSIMILATOR` (Adafruit UF2 bootloader 0.9.2); details: its header). The
-  first image with the 1200 baud entry, or a failed run, takes a double-tap + `cp -X` (README,
-  docs/recovery.md).
-- **A canon device's port rate is a command**: 1200 baud reboots either dongle or either half into
-  its UF2 bootloader (the halves seen 2026-10-19, t-y6dz), 2400 makes the Prospector Dongle send its screen (zmk-vfx-beacon's
-  `CONFIG_BEACON_BOOTLOADER_ON_1200_BAUD`, on in its shield, since 2026-09-27 in
-  `config/imprint_dongle.conf`, whose product image has the port too, and since 2026-10-19 in
-  `config/imprint_left.conf` / `imprint_right.conf` with the port from `config/cdc_acm_port.dtsi`;
-  `CONFIG_BEACON_SCREEN_DUMP`). Any program that sets the rate does it (`stty`, a serial monitor):
-  never open a canon device's port at either rate by hand. A line `palette …` or `effect …` on
-  the Imprint Dongle's port at 115200 is a command too (zmk-vfx-lantern's `CONFIG_LANTERN_PORT`): only
-  `dongle.py palette`, `effect`, `intro` and `tempo` send them, each after a prelude of 1024 spaces and a
-  newline, more than port.c's `LINE_LIMIT`, so that a leftover in the dongle's line buffer (a set typed
-  in a terminal and never sent) is dropped at the newline, never completed and run (t-tbrb; zmk-vfx-lantern's
-  `tools/lantern_port.py` sends the same), and they refuse while a log reader holds the port, which
-  would take the reply. Find ports by the firmware stamp or a
-  dongle's USB product string, never by VID/PID or a `/dev/cu.usbmodem*` name (it follows the USB
-  location). The entry selects `USB_CDC_ACM` and `SERIAL`, so a target that loses its port (the okay
-  `zephyr,cdc-acm-uart` node) stops at the Kconfig step, never builds without the entry.
-- **A split peripheral's slot index is the order the dongle first hears it, persisted**: ZMK's
-  `zmk_ble_put_peripheral_addr()` (`app/src/ble.c`) saves a new advertiser in the first free slot,
-  before pairing and even if pairing fails, and `reserve_peripheral_slot()` (`central.c`) maps it back
-  until the Imprint Dongle's NVS reset (read 2026-10-04, ZMK 5b51501f). Consumers: chord's split
-  battery `source` and zmk-vfx-beacon's `src/status_broadcaster.c` (slot 0 → the left byte). Slot 0 is the
-  left half (2026-09-27, t-eray); after a reset, the left half pairs first (docs/recovery.md B).
-- **Generated and tool-managed files are never formatted (`.prettierignore`) or edited where
-  generated**: the AUTO-GENERATED block of `keymap_drawer.config.yaml`, `config/vkey-aliases.toml`,
-  `keymap-drawer/imprint.{yaml,svg}`, `config/imprint.json`. Draw keymap commits `keymap-drawer/`
-  onto the branch after a push that changes the keymap's inputs: pull before the next push.
-- **README.md is the user's**: without an instruction, fix facts only, never restructure it.
-- **The layout is constrained**: `config/` and `build.yaml` stay at the root (ZMK and west expect
-  them); a local board or shield needs root `boards/` and `zephyr/module.yml` again plus the
-  `-DBOARD_ROOT` / `-DDTS_ROOT` flags c49da40 removed (2026-07-30). `keymap_drawer.config.yaml`
-  beside `keymap-drawer/` is keymap-drawer's default; `scripts/` gets no subdirectories. glyph's
-  `[[packages]]` is not used (2026-09-10, t-ptp3): the four images are one product (one manifest,
-  patch set and draft; t-tbaf), and split, a patch-only fix (e.g. #148) would move no version.
+- **west の manifest は [config/west.yml](config/west.yml) で、topdir は repo の root になる**。そのため、repo
+  の中で `west init` / `west update` を決して動かさない。work tree に、zmk、zephyr、すべての module の clone が
+  入ってしまう（build-zmk.sh は、workspace の写しで build する）。ZMK のほかに 3 つの module を挙げている
+  （zmk-keyboards の manifest の import が、`zmk-pmw3610-driver` を加える）:
+  - **Cyboard の `zmk-keyboards` は branch `zephyr-4.1` を使い、`main` は決して使わない**: `main` は
+    2026-07-07 から ZMK を `v0.3.0` に pin し、HWv1 の `assimilator-bt`（`boards/arm/`）を持つ。それを zmk@main
+    と組み合わせると、assimilator-bt の 2 つの target が `Kconfig/soc/Kconfig.defconfig not found` で失敗する
+    （一部だけ赤くなる。CI での最初は 2026-07-11 で、そのころ canon の中にあった `imprint_dongle` の shield は
+    緑のままだった）。HWv2 の board は `zephyr-4.1` にあり、Cyboard 自身の west.yml もそう書いている。
+    2026-07-30 に、このままにすると決めた（t-wz4k）。
+  - **own module の `zmk-vfx-beacon` は、commit の SHA で pin する**。zmk-vfx-beacon の release を待たずに、
+    canon が変更を取り込めるようにするためである（2026-09-26、t-5gxp）。`prospector` の shield と、Imprint
+    Dongle の status broadcaster（payload は、その `src/status_payload.h`）を持つ。そちらの merge の後に、手で
+    SHA を上げる。
+  - **own module の `zmk-vfx-lantern` も、同じように commit の SHA で pin する**（2026-10-19、t-26y4）。
+    受け持つのは、half のキーの LED（USB が half に給電し、half が使われている間だけ点く）と、boot light。LED
+    rail もこの module のもの（下の不変条件）。そちらの merge の後に、手で SHA を上げる。
+    - LED が見せるものは、ユーザーが実機で選んだもの（t-skdt、t-5v1f、t-6ttk、t-5hqx。行と理由は
+      `config/imprint_left.conf` にあり、`imprint_right.conf` は同じ行を持つ）。picture は無く、点灯中もどの
+      キーも黒い（`CONFIG_LANTERN_NO_PICTURE`。countdown も一緒に切ってある、`CONFIG_LANTERN_COUNTDOWN=n`）。
+      intro は、boot light として、またケーブルを挿すたびに流れる。image には 2 つ入っている（glossary:
+      intro）。bands は、palette の bands を 1 秒出す（`CONFIG_LANTERN_INTRO_BANDS`）。star waves は、赤・青・
+      緑だけで、白は決して使わず、外側のキーから親指へ行って戻る 10 秒（`CONFIG_LANTERN_INTRO_STAR_WAVES`。
+      glossary: star waves）。キーを押した後と、layer を押さえている間は、effect が出る（glossary: effect、thin
+      ring、disc、stain、crossing ring、beams、water、dart、heatmap、layer keys）。image には 9 つ入っている
+      （`CONFIG_LANTERN_THIN_RING`、`CONFIG_LANTERN_DISC`、`CONFIG_LANTERN_STAIN`、`CONFIG_LANTERN_CROSS_RING`、
+      `CONFIG_LANTERN_BEAMS`、`CONFIG_LANTERN_WATER`、`CONFIG_LANTERN_DART`、`CONFIG_LANTERN_HEATMAP`、
+      `CONFIG_LANTERN_LAYER_KEYS`）。tempo（`CONFIG_LANTERN_TEMPO`。glossary: tempo）も入っている。押下からの
+      時間とともに進む effect（thin ring、disc、stain の輪、crossing ring、beams、water、dart）は、直近 2 秒の
+      押下が 1 秒に 8 回になると、最大 2 倍の速さになる。押下は左右の half の分を数え、輪が飛ばないように、
+      速さをなめらかに変える。heatmap と layer keys は、自分の速さのまま。countdown（glossary）と、ほかの
+      picture（bands、solid、gradient、scatter）は、試しの image（`--kconfig`）のために module に残っている。
+      `CONFIG_LANTERN_BRIGHTNESS`（module の既定、16 %）は frame の上限を決め、effect はその下で最大の明るさで
+      描く。
+    - pick は、どの intro を流すか、どの effect を描くか、tempo を働かせるかを決める。仕組みは module に 1 つで
+      （`src/pick.c`）、語と behavior はそれぞれに 1 つある。`python3 scripts/dongle.py <word> …` は、Imprint
+      Dongle の CDC ACM port に 1 行を渡す（`<word>` だけなら聞く。返事は `<word> ok …`、`<word> …`、
+      `<word> none`、`<word> error: …`）。dongle は pick を NVS に保存し（`lantern/<word>/mask`）、
+      `config/imprint_behaviors.dtsi` の behavior の node `<word>` を通して、両方の half に転送する（invocation
+      は 1 回で、param1 は、その語についての module の bit の mask）。それぞれの half は pick を保存し、自分が
+      build しているもののうち、pick が指すものに従う。Mac が初めて選ぶまでと、保存した pick が half の build
+      しているものを 1 つも指さないときは、下の既定になる。名前と bit は、module にあるその語の表と、
+      `scripts/lantern_line.py` にある、同じ名前を表の順に並べた一覧で決まる。新しい名前は、conf の行と glossary
+      の項目と一緒に、1 つの PR で両方に入れる。
+      - `effect`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、
+        `layer-keys`。module の `LANTERN_EFFECT_LIST`、その `src/effect.h` と、`EFFECTS`。表の各行は、
+        `src/effects/` の下のファイルで定義した項目で、stain のものは thin ring のファイルにある）: 名前を
+        1 つ以上取る。今は 1 度に 1 つ使っていて、2 つ以上なら一緒に描く。その後に、色を 1 つまで
+        取る（t-rgp5）。色を付けると、選んだ effect はすべて、stain の染めも含めて、下に書く色の出どころの
+        代わりに、その 1 色で描く。色なしの pick で元に戻る。返事は、色が設定されていれば最後にその色を出す。NVS
+        の値は mask、続いて色を持ち、param2 が色になる（`0xRRGGBB`。0 なら effect 自身の色）。既定は crossing
+        ring で、ユーザーの評価が最も高かったもの（`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`、module の choice
+        `LANTERN_EFFECT_DEFAULT`。色は `CONFIG_LANTERN_EFFECT_COLOUR` で、0 のままなら palette の色）。bit 7 と
+        9 は、どの effect のものでもない。そのため、`layer-keys` は bit 8、mask `0x100` で、`heatmap` は bit
+        10、`0x400` になる。heatmap は layer keys の 1 つ上の行で、layer keys は表の最後の行のままにする。色の
+        実機の記録は 2026-10-27（t-rgp5。3 つとも、zmk-vfx-lantern 3b6c21e を pin した image）:
+        `effect stain FF0000` で half が赤く染まり、`effect stain` で palette の色に戻った。dongle が
+        保存していた pick は、色より前の image からの flash の後も残った（`effect dart` と、前にも後にも答えた。
+        4 byte の mask は、色 0 として読まれた）。
+      - `intro`（`bands`、`star-waves`。module の `LANTERN_INTRO_LIST`、その `src/intro.h` と、`INTROS`。
+        t-qvgv）: 名前は 1 つで、half の次の boot light（起動か、ケーブルを挿したとき）に流れる。既定は star
+        waves（`CONFIG_LANTERN_INTRO_DEFAULT_STAR_WAVES`）。
+      - `tempo`（`on` は bit 0、`off` は bit 1。module の `LANTERN_TEMPO_LIST`、その `src/tempo.h` と、
+        `TEMPOS`。t-6ttk、2026-11-02）: 状態は 1 つで、half は次の frame から従う。既定では tempo が働く（module
+        の `CONFIG_LANTERN_TEMPO_DEFAULT` が `y`）。2026-11-02 に実機で（zmk-vfx-lantern 4d95faf の試しの image
+        を両方の half に入れ、dongle は変えず、pick は cross-ring）、ユーザーが見て OK とした。pick は、pin bump
+        から実機に入っている。
+      - module は、split central の keymap が `&effect <mask> <colour>`、その node `effect_next`（順に次の
+        effect へ進む）、`&intro`、`&tempo` を bind することも許す。ホストの無い keyboard のためのもの。canon の
+        keymap はどれも bind せず、Mac が選ぶ（t-5hqx）。`config/imprint_behaviors.dtsi` は `effect_next` の
+        node を宣言しない（そのため、`CONFIG_LANTERN_EFFECT_NEXT` は dongle の `.config` に入らない）。どれも、
+        実機では確かめていない。
+    - 色は palette（glossary。t-k9e9。slot は t-0967 から 6 つ）: `python3 scripts/dongle.py palette RRGGBB…`
+      が、6 色を同じ形で Imprint Dongle に渡す（`palette` だけなら聞く。返事は `palette ok …`、`palette …`、
+      `palette none`、`palette error: …`）。dongle は NVS に保存し（`lantern/palette/colours`）、behavior の
+      node `palette` を通して転送する。crossing ring と beams の色は、押したキーの band の色
+      （`config/lantern_keys.dtsi` の slot: 0..4 が左から右へ、左右の half にまたがる 5 つの band になる。band
+      が見えるのは、ほかには bands の intro だけ）。water は、山が palette の最初の色、谷が最後の色。dart は、
+      押したキーで最初の色、そこから board の幅だけ先で最後の色になるように、palette をたどる（どの effect の
+      色も、glossary の palette の項目にある）。どの装置も、dongle も、slot の数が違う保存済みの palette
+      （t-0967 より前の image のもの）を、読み込むときに無視する。そのため dongle は、Mac がもう一度送るまで
+      `palette none` と答える。daily palette（t-0967）: sprite sender が最後に送った sprite の GIF の 5 色で、
+      zmk-vfx-beacon の `sprite-sender colours` が出す。dotfiles の LaunchAgent が、差し替えに成功するたびに、
+      それを `dongle.py palette --wait 600` に渡す（2026-10-21 から。値は GIF から出たものなので、commit、PR、
+      文書には決して書かない。「Privacy: sprite」の節）。daily effect（t-2d9r）: `dongle.py effect --daily` は、
+      同じ run の 4 番目の段で、palette の後に動き、その日の押下の effect を色なしで選ぶ。選ぶのは、
+      `scripts/lantern_line.py` の `DAILY_EFFECTS`（`EFFECTS` から `layer-keys` を除いたもの）から、その土地の
+      日付の `toordinal()` をその数で割った余りによる。状態のファイルは無く、同じ日付なら、どのマシンでも
+      同じ名前になる。layer keys は、単独では押下で何も光らないので、この順番には決して入らない（t-gwsw の
+      重ね方）。こうして half は、毎朝、その日の palette で新しい effect を描く。保存してあった layer keys の
+      pick は、これで置き換わる。新しい押下の effect は、`EFFECTS` に入ればこの順番に入る。
+    - ZMK の split transport は、behavior を node の名前で指す。そのため `palette`、`hit`、`layer`、`effect`、
+      `intro`、`tempo` は、imprint の 3 つの target すべてで同じ node になる（keymap の behavior）。dongle は、
+      module の palette、pick、hit、layer の側を build する（Prospector Dongle は、module のどれも build
+      しない）。dongle は、half の電池の report のたびに、その 1 秒後に palette と pick を送り直す。最初の
+      report は、再接続のたびに来る（ZMK 4dd95d78 は、central の側では接続の event を出さない）。そのため、
+      離れていた half も、戻れば全部を受け取る。half が NVS に書くのは、palette か pick が変わったときだけ。
+      切断も、0 の report として数える（module の `src/palette.c`）。ZMK は、いない half へのその送り直しを
+      捨て、dongle の log に最大 6 行の `Source not connected` を出すが、異常ではない。返事の `ok` が示すのは、
+      dongle が保存して queue に入れたことで、half が受け取ったことではない。palette は、何色で設定しても
+      （送らなかった slot は黒に消され、half は黒を slot 0 として見せる）、送り直しでも、half ごとに 3 つの
+      split invocation（1 つに 2 slot）を queue に入れる。pick は、1 つにつき 1 つを加える。そのため、
+      `config/imprint_dongle.conf` は `CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_QUEUE_SIZE=12` を設定する（half
+      ごとに 6 つで、両方を同時に送り直せる。大きさは、module の `src/pick.c` が assert する）。ZMK の既定は
+      5 である。いっぱいの queue への put は、はけるのを 100 ms 待ってから、最も古いものを捨てる。それが
+      起きるのは、応答しなくなった half で queue がはけないときだけで、空いている link では決して起きない。
+    - hit: dongle は、それぞれの half のキーの押下を、behavior の node `hit`（module の `src/hit.c`。node
+      があると `CONFIG_LANTERN_HIT` が入る）を通して、もう一方の half に中継する。送る先は、link の peripheral
+      latency が 0 の half だけ。half は、USB から給電されている間、それを求める（module の `src/latency.c`）。
+      そのため、電池で動いていて暗い half には、何も届かない。crossing ring は hit を必要とする。beams の行に
+      沿う beam は、hit で split を越える。thin ring、disc、water、dart は、もう一方の half の押下を hit で
+      描く。stain は hit で染め、tempo はもう一方の half の押下を hit で数える。wake は、idle で暗い half を hit
+      で点ける（下の rail の不変条件）。
+    - layer keys は、behavior の node `layer` を必要とする（t-6ttk。hit と同じく、node があると
+      `CONFIG_LANTERN_LAYER` が入る）。keymap が動くのは dongle なので、dongle が half に送る。送るのは、
+      `layers` の組に名前があり、押さえている中で最も上にある layer が、独自の働きを bind しているキーと、その
+      色の palette の slot である。独自の働きとは、`&none` でも `&trans` でもなく、そのキーの Base と同じ
+      behavior と parameter でもないもの。slot は `config/imprint_behaviors.dtsi` にある: Number が 0、Symbol
+      1 が 1、Symbol 2 が 3、Function が 4、Vkey LL と LM が 1、Vkey RM と RR が 3。arrow layer は入れていない。
+      layer は、組に名前がある中で最も上の layer になってから 60 ms 後に送り、どの layer も無くなったことは、
+      すぐに送る。module の relay queue（その `src/relay.c`。hit と共有）から latency 0 の half に送り、link が
+      latency 0 になった half には、もう一度送る。half は、link か USB の給電が無くなるとそれを捨て、どれも
+      保存しない（module の `src/layer.c`）。そのため、Number、Symbol 1、Symbol 2、Function は右の half の
+      キーだけを光らせ（10、16、16、12 個）、Vkey layer はどれも half ごとに 15 個を光らせる。押さえている Ctrl
+      か Alt の親指キー（`TU_LL`、`TU_LM`。modifier と一緒に Vkey layer を押さえる）も、その Vkey layer のキーを
+      光らせる。2026-10-28 に実機で（3 つとも zmk-vfx-lantern 959f194 の試しの image、pick は `layer-keys`
+      だけ）、ユーザーが見て OK とした。
+    - heatmap は、2026-11-02 に実機で（3 つとも zmk-vfx-lantern e470587 の試しの image、pick は `heatmap` だけ、
+      両方の half で打鍵）、ユーザーが見て OK とした。footprints（bit 9。その朝に faedf33 の試しの image で見て
+      OK となり、#305 のために main に入っていた）は、同じ日に、heatmap に替えて外した。「押した後も点いたままの
+      キー」の 2 つのうち、ユーザーが残したのは 1 つだった。そのため、bit 9 の保存済みの pick は既定になる。
+    - script は、west.yml の remote `akira-toriyama` の project をすべて同じに扱う（`stamp.py pins`。t-66ww、
+      2026-10-19）。stamp はその tree id を取り、どの build もその clone を pin に checkout し、
+      `build-zmk.sh --module <dir>` はその手元の tree を build する。そのため、3 つ目の module に script の
+      変更は要らず、その project をこの 2 つと同じ形で書くだけでよい（最初に `- name:`、
+      `remote: akira-toriyama`、`revision:` は commit の完全な SHA。branch や tag では、`stamp.py pins` と build
+      が失敗する。glossary: own module）。
+- **ZMK は `main` を追い、tag は決して使わない**。ZMK の勧めには反する。HWv2 の `assimilator-bt` は Zephyr の
+  新しい hardware model を必要とし、`v0.3.0` は `arch.cmake` で失敗した: `Could not find ARCH=cyboard`
+  （2026-05-17）。
+- **この repo に board や shield を置かない**: `imprint_dongle` は、Cyboard#19 で upstream に入った
+  （2026-07-28 に merge）。canon の分は `config/imprint_dongle.{conf,overlay}`。
+- **eiji: [config/eiji_macros.dtsi](config/eiji_macros.dtsi) が、`en_*` の label の唯一の正本**:
+  `python3 scripts/gen-eiji-drawer-map.py` が、`keymap_drawer.config.yaml` の AUTO-GENERATED のブロックを
+  書き（印の間は決して編集しない）、`verify-eiji-sync.yml` が照合する。
+- **vkey: [config/imprint.keymap](config/imprint.keymap) の `&vkey <id>` が、唯一の正本**（node は
+  `config/imprint_behaviors.dtsi`）: `python3 scripts/gen-vkey-aliases.py` が、chord の `[v-key-aliases]`
+  のための `config/vkey-aliases.toml` を書き（dotfiles には手で貼る）、`verify-vkey-sync.yml` が照合する。id
+  は、`0x01` と、Vkey layer ごとに 30 個のブロックで、`0x10`、`0x30`、`0x50`、`0x70` から始まる（最後は
+  `0x8D`）。`0xA0`-`0xBF` は ist dongle のもの（zmk-hid-host）。chord は、ホストごとに 1 つの名前空間で id を
+  割り当てるので、id を使い回すと ist のボタンが動く。`decode()` はほかの id を断る。
+- **USB の product string `Imprint Dongle` は契約である**: chord の `VKeyHIDSource` は、これで dongle を
+  見つける。flash-dongle.sh / dongle.py（`scripts/usb_devices.py` の `DEVICES`）は、装置か image に firmware
+  stamp が無いときに、これで見つける（2026-10-19 から、先に stamp が target を示す）。VID/PID の
+  `0x1D50`/`0x615E` は ZMK の既定で、3 つの dongle がすべて同じだからである（Imprint Dongle と ist dongle を
+  1 台の Mac で、2026-09-24。Prospector Dongle の shield が設定するのは product string だけ）。この文字列は、
+  upstream の shield の `ZMK_KEYBOARD_NAME` から来る。`config/` で、これに `CONFIG_ZMK_KEYBOARD_NAME` を決して
+  設定しない。upstream が改名したら、chord の `productName` と `DEVICES` を同時に変える。
+- **USB の manufacturer string は firmware stamp の `ZMK Project (canon <shield> <12 hex><variant>)` である**
+  （`scripts/stamp.py`、glossary）。この repo がその target の build に渡すものを、中身で digest にしたもの。
+  含むのは、`build.yaml`、`config/west.yml`、`scripts/zmk-west.sh`、すべての `patches/*/*.patch`、ZMK の候補の
+  規則がその shield と board のために読む `config/` のファイルとその include、own module の pin の SHA の
+  代わりにその tree id。upstream は含めない。`<variant>` は、image の接尾辞から先頭の `-sprite` を除いたもの。
+  #263 から #266 の manifest（zmk-vfx-lantern が入った最初のもの）は、その SHA を文字として hash していた。
+  それで flash した装置は、t-66ww からは、もう一度 flash するまで `off-main` と出る。コメントと空白の連なりは、
+  `config/`、`build.yaml`、`west.yml`、`zmk-west.sh` から落とす（Kconfig の `# CONFIG_X is not set` を除く）。
+  そのため、`config/` のコメントだけの変更は、どの stamp も変えない（#248）。patch は当たる形で hash し、
+  zmk-west.sh のメッセージも数えるので、#242 は stamp を動かした。pin bump は、half も含めて 4 つの target
+  すべての stamp を動かす。`config/` で `CONFIG_USB_DEVICE_MANUFACTURER` を決して設定せず、文字列は
+  126 文字未満に保ち（USB string descriptor の bLength）、`--tag sprite` は決して使わない。`dongle.py check`
+  は、`kUSBVendorString` で読み（「USB Vendor Name」では決して読まない）、work tree の `stamp.py` を通して
+  `origin/main` と比べる（`ALGORITHM` を上げると、flash 済みの装置はすべて、もう一度 flash するまで `off-main`
+  になる）。その行と `--json` は、dotfiles の毎日の確認との契約である（t-ajkz: LaunchAgent
+  `org.nixos.canon-firmware-check`、`system/modules/scripts/canon-firmware-check.py`）。確認は、10:00-21:00 の
+  毎時に、wrapper の `canon-dongle` を通して動く。terminal-notifier の通知を 1 日 1 回出すのは、`current` でない
+  装置があるとき、確認が失敗しているとき、装置が 7 日間見つからないとき。毎回の run で clone の `origin/main` を
+  https で fetch し、work tree には触らない。macOS の keyboard type は、manufacturer ではなく VID、PID、country
+  code に結び付き、chord は product string で照合する。そのため、stamp はどちらも変えない（Imprint Dongle、
+  2026-10-13）。half も stamp を持つ。充電のために挿すと、同じように見せる（右の half、2026-10-19: product
+  string なしで列挙され、stamp があれば target と一緒に報告される。無ければ、target なしで報告される）。
+- **Cyboard の `ZMK_RGB_UNDERGLOW` の既定 `y` は、すべての target に届く**: zmk-keyboards の
+  `boards/shields/imprint/Kconfig.defconfig` が、`SHIELD_` の guard の外で設定している。そのため、
+  `zmk,underglow` の chosen node が無い target は、`rgb_underglow.c` の `#error` で失敗する（2026-09-25）。
+  `config/imprint.conf` は、すべての imprint target に `CONFIG_ZMK_RGB_UNDERGLOW=n` を設定する。t-69g7 からは
+  half も含む（zmk-vfx-lantern は自分で strip を塗り、`n` を assert する。ZMK の tick が
+  塗り直してしまうからである。#268 までは、half の conf が module のために `y` に戻していた）。Prospector Dongle
+  には、`config/prospector.conf` が設定する。
+- **half の LED rail（assimilator-bt の P1.02）は zmk-vfx-lantern のもので、ZMK の `ext_power` driver
+  のものではない**: `config/lantern_rail.dtsi`（両方の half の overlay）は、board の `EXT_POWER` の node を
+  無効のままにする。module が受け取るまで hog で pin を low に保ち、`lantern,rail` の node を宣言する。
+  `imprint_left.conf` / `imprint_right.conf` は `CONFIG_ZMK_IDLE_TIMEOUT=300000` を持つ。これは module の idle
+  の規則（`CONFIG_LANTERN_OFF_WHEN_IDLE`、その既定）で使う時間である。half にキー、sensor、pointing の入力が
+  無く、もう一方の half のキーの押下も無いまま 5 分たつと、LED は USB につながっていても暗くなる。もう一方の
+  half の押下は、dongle が hit として中継する（wake、`CONFIG_LANTERN_WAKE_ON_HIT`、`CONFIG_ZMK_SLEEP=n` のときの
+  module の既定。t-6ttk、2026-11-01）。zmk-vfx-lantern 49e0eef までは、half がそれぞれ自分の分だけを数えていた。
+  そのため、5 分触らなかった half は、もう一方を打っている間も暗いままで、crossing ring がそこで止まった
+  （ユーザーの報告、2026-10-28）。2026-11-02 に実機で（zmk-vfx-lantern#34 の試しの image を両方の half に、
+  timeout は 20 秒、pick は `cross-ring`）、timeout を過ぎた後に片方の half で 2 回押すと、2 回目の輪がもう
+  一方に届いた。どちらの向きでも同じで、ユーザーが見て OK とした。暗くなった LED は、どちらかの half の次の
+  入力でまた点く（起こした押下そのものは effect を描かず、次の押下が描く）。idle の half にケーブルを挿すと、
+  intro を流し、次のキーかもう一方の half のキーまで、また暗くなる（ほかのものでは点かない理由は、module の
+  source にある）。timeout は module ではなく ZMK のもの（ZMK の activity state が half 自身の入力をすでに
+  数えていて、t-6ttk の effect も同じものを読む。wake は、もう一方の half の押下を、module の時計で同じ timeout
+  と比べる。ZMK の activity は module から動かせないからである）。`CONFIG_ZMK_SLEEP=n` なので、half でこの
+  timeout がほかに動かすのは、idle の間は止まる電池の sampling だけ（half の zmk.map、2026-10-19）。そのため、
+  wake で点いたままの half は、電池を sampling しない。この node を決して有効に戻さない。driver は init で rail
+  を入れ、設定の読み込みで、保存された `ext_power/state/EXT_POWER` を復元する。左の half の NVS は off を
+  持っている（出荷時の keymap の `&ext_power EP_OFF`）ので、右の half が点いているのに左は暗いままだった
+  （t-y4ec、2026-10-19）。それを消すには、bond も含めた設定のリセットになる。`&ext_power` や `&rgb_ug` のキーは
+  置かない。dongle を通すと押下は half に決して届かず、underglow を切っているので `&rgb_ug` に driver は
+  無い（zmk-vfx-lantern の CLAUDE.md）。電池で動いている間、rail は #207 からと同じく off（静止時の half ごとの
+  電流は、入れて 10-18 mA、切って 0.79 mA。2026-09-15）。2026-10-19 に実機で（t-26y4、両方の half）: 電池では
+  boot light の後に暗くなった。half ごとに、挿すと点き、抜くと暗くなった。USB での起動の間は、点いたままだった。
+- **Imprint Dongle は、`CONFIG_BT_EXT_ADV` と、advertising set 2 つの pool で build する**:
+  `CONFIG_BEACON_STATUS_BROADCAST`（`config/imprint_dongle.conf`）が、2 つ目の set のためにこれを選ぶ。host は、
+  ZMK の legacy の `bt_le_adv_start()` も同じ pool から出す。そのため、この option は
+  `CONFIG_BT_EXT_ADV_MAX_ADV_SET` の既定も 2 に上げる（`config/` に行は無い。2 未満の pool では、zmk-vfx-beacon
+  の `BUILD_ASSERT` が失敗する）。代償は 3 つある。約 34 KB の flash と 11 KB の RAM。host が extended HCI
+  command を使うこと。extended scan が近くの AuxPtr の field を追うこと。3 つ目については、ZMK の Zephyr の fork
+  に upstream の 5ce9d0c621 が無い（正しくない `chan_idx` で assert になる。問題になったら、その commit を
+  `patches/zephyr/` に持つ）。実機は 2026-09-26/27（t-eray）: 再接続は、5 回の再起動と half の電源の入れ直しを
+  通して変わらず、advertising の error は 0、payload は 1 分に 255-269。
+- **dongle は 2 つとも、同じ `XIAO-SENSE` の bootloader のボリュームを mount する。flash-watch.sh /
+  flash-reset.sh は、最初に見つけた XIAO の bootloader に `imprint_dongle*.uf2` を、ほかのものに half の image
+  を copy する**。それらが動いている間は、Prospector Dongle を決して bootloader に入れない。2 つの dongle を
+  同時に入れることも、決してしない。flash-dongle.sh はこれを防ぐ（詳しくは、その header）。それらと lock を
+  共有し、どれかの UF2 のボリュームが mount されている間は始めない。copy する先は、disk がその装置の USB の
+  location にあるボリュームだけ。location は、bootloader に入っても変わらない（XIAO は 2026-09-26、half は
+  2026-10-19）。名前でボリュームを選ぶことは、決してしない。half は 2 つとも `ASSIMILATOR` として mount
+  されるからである（Adafruit UF2 bootloader 0.9.2）。1200 baud の入口を持つ最初の image と、失敗した run には、
+  double-tap と `cp -X` が要る（README、docs/recovery.md）。
+- **canon の装置の port の rate はコマンドである**: 1200 baud は、どちらの dongle も、どちらの half も、UF2
+  bootloader に再起動させる（half は 2026-10-19 に見た、t-y6dz）。2400 は、Prospector Dongle に画面を送らせる。
+  前者は zmk-vfx-beacon の `CONFIG_BEACON_BOOTLOADER_ON_1200_BAUD` で、その shield では入っている。
+  2026-09-27 からは `config/imprint_dongle.conf` にもあり（製品の image も port を持つ）、2026-10-19 からは
+  `config/imprint_left.conf` / `imprint_right.conf` にもある（port は `config/cdc_acm_port.dtsi` のもの）。
+  後者は `CONFIG_BEACON_SCREEN_DUMP`。rate を設定するプログラムなら、どれでもこれを起こす（`stty`、serial
+  monitor）。canon の装置の port を、どちらの rate でも、手で決して開かない。Imprint Dongle の port に 115200 で
+  届く `palette …` か `effect …` の行も、コマンドである（zmk-vfx-lantern の `CONFIG_LANTERN_PORT`）。それを
+  送るのは `dongle.py palette`、`effect`、`intro`、`tempo` だけで、どれも先に、1024 個の空白と改行を送る。port.c
+  の `LINE_LIMIT` より長いので、dongle の行の buffer に残ったもの（terminal で打って送らなかった設定）は、改行で
+  捨てられ、続きを足されて実行されることは決してない（t-tbrb。zmk-vfx-lantern の `tools/lantern_port.py` も
+  同じものを送る）。これらのコマンドは、log reader が port を持っている間は断る。返事を取られるからである。port
+  は、firmware stamp か、dongle の USB product string で探す。VID/PID や `/dev/cu.usbmodem*` の名前では決して
+  探さない（名前は USB の location に従う）。入口は `USB_CDC_ACM` と `SERIAL` を select する。そのため、port
+  （okay の `zephyr,cdc-acm-uart` の node）を失った target は Kconfig の段で止まり、入口なしで build
+  されることは決してない。
+- **split peripheral の slot index は、dongle が最初に聞いた順で決まり、保存される**: ZMK の
+  `zmk_ble_put_peripheral_addr()`（`app/src/ble.c`）は、新しい advertiser を、pairing の前に、pairing が
+  失敗しても、最初の空き slot に保存する。`reserve_peripheral_slot()`（`central.c`）は、Imprint Dongle の NVS の
+  リセットまで、それを同じ slot に割り当てる（2026-10-04 に読んだ、ZMK 5b51501f）。これを使うのは、chord の
+  split battery の `source` と、zmk-vfx-beacon の `src/status_broadcaster.c`（slot 0 → 左の byte）。slot 0 は
+  左の half（2026-09-27、t-eray）。リセットの後は、左の half を先に pairing する（docs/recovery.md の B）。
+- **生成されたファイルと道具が管理するファイルは、決して整形せず（`.prettierignore`）、生成された所を
+  編集しない**: `keymap_drawer.config.yaml` の AUTO-GENERATED のブロック、`config/vkey-aliases.toml`、
+  `keymap-drawer/imprint.{yaml,svg}`、`config/imprint.json`。keymap の入力を変える push の後に、Draw keymap が
+  `keymap-drawer/` を branch に commit する。次の push の前に pull する。
+- **README.md はユーザーのもの**: 指示が無ければ、事実だけを直し、構成は決して変えない。
+- **配置には制約がある**: `config/` と `build.yaml` は root に置いたままにする（ZMK と west
+  がそこにあるものとして読む）。この repo に board や shield を置くなら、root の `boards/` と
+  `zephyr/module.yml` がまた要り、c49da40 が外した `-DBOARD_ROOT` / `-DDTS_ROOT` の flag も要る（2026-07-30）。
+  `keymap_drawer.config.yaml` を `keymap-drawer/` の横に置くのは、keymap-drawer の既定。`scripts/` に
+  subdirectory は作らない。glyph の `[[packages]]` は使わない（2026-09-10、t-ptp3）。4 つの image は 1 つの
+  製品で（manifest、patch の組、draft が 1 つずつ。t-tbaf）、分けると、patch だけの修正（たとえば #148）がどの
+  version も動かさなくなる。
 
-## Privacy: the sprite
+## Privacy: sprite
 
-- **This repository is public; the sprite GIF is personal, and the sprite name names its subject.**
-  Never put a GIF or anything made of one (sprite packs, frames, C arrays, previews, `shot` PNGs)
-  into a commit, PR, issue, CI or release. Never write the following into a commit message, a PR's
-  title, body or comments, an issue, a release note, a doc, a code comment, a test or a workflow
-  (the same list as zmk-vfx-beacon's CLAUDE.md, Privacy: the sprite; change the two together):
-  - the user's GIF's path or file name, its number, its place in the rotation, the rotation's range
-    or count, its subject, the sprite name or any of its characters;
-  - anything seen or measured of a sprite the user showed, built or sent: its canvas, ink or margin
-    size, its scale, delays or bits a pixel; the bytes, FLASH, RAM or pool share of its GIF, its
-    pack or its image; its animations, pictures or frames; its colours, the `colours` line, the slot
-    a colour took or the keys it lit; its pack's page count or its erase, transfer or decode time;
-    its image's hash; its name's alphabet, length, marks or rendered width; its rank in the
-    collection;
-  - a line of the sender or of a sprite build, or a device log's line about a sprite or its transfer
-    (`sprite ...`, `begin: ...`, `end: ...`).
+- **この repo は public で、sprite の GIF は個人のもの。sprite name は、その題材の名前になる。** GIF と、GIF
+  から作ったもの（sprite pack、frame、C の配列、preview、`shot` の PNG）を、commit、PR、issue、CI、release に
+  決して入れない。次のものを、commit メッセージ、PR の title・本文・コメント、issue、release note、文書、code の
+  コメント、test、workflow に決して書かない（zmk-vfx-beacon の CLAUDE.md の「Privacy: sprite」の節と同じ一覧。
+  2 つを一緒に変える）:
+  - ユーザーの GIF の path かファイル名、番号、rotation の中の位置、rotation の範囲か数、題材、sprite name
+    かその文字のどれか。
+  - ユーザーが見せた、build した、送った sprite について、見たり測ったりしたもの。canvas・ink・余白の大きさ、
+    scale、delay、1 pixel あたりの bit 数。GIF・pack・image の byte 数、FLASH、RAM、pool に占める割合。
+    animation、picture、frame。色、`colours` の行、色が入った slot、その色が光らせたキー。pack の page 数と、
+    消去・転送・decode の時間。image の hash。名前の文字の種類、長さ、記号、描いた幅。collection の中の
+    順位。
+  - sender か sprite の build の行と、sprite やその転送についての装置の log の行（`sprite ...`、`begin: ...`、
+    `end: ...`）。
 
-  Each of these, matched against the public collection, can narrow which GIF it is, and the rotation
-  takes the next number each morning, so one dated fact also tests guesses at the sprites of the days
-  after it. A hardware note says what the device did (the sprite showed, stepped, fell back). A
-  figure written here is a rate or a range a log is read against, a figure of the sprite box or of
-  the whole collection, or of a GIF a test wrote itself.
-- The picture ban keeps the files out (t-gm39, 2026-11-08): the hub's
-  `picture-ban` reusable (caller `.github/workflows/picture-ban.yml`) fails a PR on a tracked
-  picture by name or first bytes (GIF, PNG, JPEG, WebP, BMP), a sprite pack (`.spk`, the embedded
-  `.inc`), a path naming the sprites' source or a `sprites/` directory, or a binary of 16 KiB or
-  more (the repository tracks no binary), and the same script is every clone's pre-commit hook
-  (the Commits section), so a picture never reaches history, where a red PR would still leave it.
-- Local only: `./scripts/build-zmk.sh prospector --sprite <gif>` writes
-  `firmware/prospector-sprite.uf2` (zmk-vfx-beacon's `CONFIG_BEACON_SPRITE_GIF`): the configure step
-  converts the GIF into a sprite pack (zmk-vfx-beacon's `tools/sprite_pack.py`, format and reasons in
-  its `docs/sprite-pack.md`; since zmk-vfx-beacon fe32b13, t-4dsj) and embeds the pack, never the GIF.
-  The player keeps the canvas and picture 0 in the LVGL pool, which zmk-vfx-beacon's shield sizes at
-  64 KiB, since canon's image builds the sprite receiver (48 KiB with neither the receiver nor a
-  sprite; `config/prospector.conf` never sets it), and CMake stops a GIF that does not fit, naming
-  the pool size that would. The CI and release
-  `prospector.uf2` carries neither sprite nor name, but flashing it removes neither: the sprite
-  room survives a flash and its pack plays at boot (zmk-vfx-beacon's README; seen 2026-10-13 after
-  flash-dongle.sh put the pinned image on). The GIFs are a sparse clone off the repository that
-  only dotfiles-private's `sprite-sender/` names (`sender.json`, `clone.sh`; e-ehzy): write neither
-  its repository nor its path here. `shot` PNGs go to `~/.cache/zmk-canon/shots/`
-  ([assets/README.md](assets/README.md)). `assets/`'s ignore rules stay as a guard.
-- [assets/sprite-name.py](assets/sprite-name.py) gives the name: for a `<number>.gif`, the name
-  dictionary's katakana name of that number when the HP bar can show it, else its English one,
-  whole (t-rq9h; the config `--sender-config` or `$SPRITE_SENDER_CONFIG` names the name dictionary);
-  else the file name's (t-er81), which for a number is the number. The rule is zmk-vfx-beacon's
-  `tools/name_dictionary.py`, which the script imports from the `tools/` that build-zmk.sh passes
-  with `--tools`: the pinned clone's, or a `--module` tree's.
-  build-zmk.sh passes the name as `CONFIG_BEACON_SPRITE_NAME` in a Kconfig fragment
-  (`cfgrepo/.sprite/sprite.conf`, `EXTRA_CONF_FILE`), never `-DCONFIG_...`, which west prints when
-  the configure step fails (reproduced 2026-09-29). Of the sprite, build-zmk.sh prints only the
-  GIF's size, whether the name is katakana or ASCII and, in the `images:` line, the sprite image's
-  sha256 and its FLASH use, which grows by the pack's size; zmk-vfx-beacon's build prints its
-  `Sprite:` line (canvas, bits a pixel, colours, pictures, frames, bytes), and flash-dongle.sh's
-  `DONE` line repeats the sha256. All of them fall under the first item, so a PR pastes the
-  `images:` lines of a build without a sprite only. `cfgrepo/.sprite/` and a sprite build's directory
-  (`zephyr/.config`, `zephyr/include/generated/zephyr/autoconf.h`, the image,
-  `modules/zmk-vfx-beacon/beacon_sprite.spk` and `beacon_sprite_pack.inc`) hold the GIF, the pack and
-  the name: never print or paste from them. The screen layout (zmk-vfx-beacon's README, the
-  glossary) is the user's pick (t-dzxf; t-er81, layout M of twelve trials; t-rq9h, 2026-10-26: the
-  sprite name above the HP bar, centred, a katakana name in the katakana font, an ASCII one in
-  unscii 16): change it only on request.
+  これらはどれも、public な collection と突き合わせると、どの GIF かを絞り込める。rotation は毎朝次の番号に
+  進むので、日付のある事実が 1 つあれば、その後の日の sprite の推測も確かめられる。実機の記録には、
+  装置がしたことを書く（sprite が出た、進んだ、代わりのものになった）。ここに書く数字は、log を読むときに照らす
+  速さや範囲か、sprite box か collection 全体の数字か、test が自分で書いた GIF の数字に限る。
+- picture の禁止が、これらのファイルが入るのを防ぐ（t-gm39、2026-11-08）。hub の reusable `picture-ban`（caller
+  は `.github/workflows/picture-ban.yml`）は、次のどれかが track されていれば PR を失敗させる。名前か先頭の byte
+  で分かる picture（GIF、PNG、JPEG、WebP、BMP）。sprite pack（`.spk`、埋め込み用の `.inc`）。sprite の出どころか
+  `sprites/` directory を指す path。16 KiB 以上の binary（この repo は binary を track しない）。同じ script
+  が、どの clone でも pre-commit hook になる（「commit、pull request、fleet のファイル」の節）。そのため、
+  picture が履歴に入ることは決してない。赤い PR だけでは、履歴に残ってしまう。
+- 手元だけのもの: `./scripts/build-zmk.sh prospector --sprite <gif>` は、`firmware/prospector-sprite.uf2` を
+  書く（zmk-vfx-beacon の `CONFIG_BEACON_SPRITE_GIF`）。configure の段が、GIF を sprite pack に
+  変換し（zmk-vfx-beacon の `tools/sprite_pack.py`。形式と理由は、その `docs/sprite-pack.md`。zmk-vfx-beacon
+  fe32b13 から、t-4dsj）、GIF ではなく pack を埋め込む。player は、canvas と picture 0 を LVGL の pool に置く。
+  pool の大きさは zmk-vfx-beacon の shield が決め、canon の image は sprite receiver を build するので
+  64 KiB になる（receiver も sprite も無ければ 48 KiB。`config/prospector.conf` は決して設定しない）。GIF が
+  収まらなければ、CMake が止め、収まる pool の大きさを示す。CI と release の `prospector.uf2` は sprite も名前も
+  持たないが、flash してもどちらも消えない。sprite room は flash の後も残り、その pack が起動時に
+  再生される（zmk-vfx-beacon の README。2026-10-13 に、flash-dongle.sh で pin どおりの image を入れた後に
+  見た）。GIF は、dotfiles-private の `sprite-sender/` だけが名前を挙げる repo の sparse clone
+  である（`sender.json`、`clone.sh`。e-ehzy）。その repo も path も、ここに書かない。`shot` の PNG は
+  `~/.cache/zmk-canon/shots/` に置く（[assets/README.md](assets/README.md)）。`assets/` の ignore の規則は、
+  守りとして残す。
+- [assets/sprite-name.py](assets/sprite-name.py) が名前を出す。`<number>.gif` なら、name dictionary にあるその
+  番号の katakana の名前を、HP bar が表示できるときに使い、できなければ英語の名前を省かずに使う（t-rq9h。name
+  dictionary は、`--sender-config` か `$SPRITE_SENDER_CONFIG` の config が指す）。それが無ければファイル名から
+  取り（t-er81）、番号のファイルなら番号になる。この規則は zmk-vfx-beacon の `tools/name_dictionary.py` で、
+  script は、build-zmk.sh が `--tools` で渡す `tools/` から import する（pin した clone のものか、`--module` の
+  tree のもの）。build-zmk.sh は、名前を Kconfig の fragment の `CONFIG_BEACON_SPRITE_NAME` として
+  渡す（`cfgrepo/.sprite/sprite.conf`、`EXTRA_CONF_FILE`）。`-DCONFIG_...` では決して渡さない。configure の段が
+  失敗すると、west がそれを出すからである（2026-09-29 に再現した）。sprite について build-zmk.sh が出すのは、GIF
+  の大きさ、名前が katakana か ASCII か、`images:` の行の sprite の image の sha256 とその FLASH の使用量だけ。
+  使用量は pack の大きさだけ増える。zmk-vfx-beacon の build は `Sprite:` の行（canvas、1 pixel あたりの bit 数、
+  色、picture、frame、byte 数）を出し、flash-dongle.sh の `DONE` の行は sha256 をもう一度出す。これらはすべて
+  最初の項目に当たるので、PR に貼る `images:` の行は、sprite の無い build のものだけにする。`cfgrepo/.sprite/`
+  と、sprite の build の directory（`zephyr/.config`、`zephyr/include/generated/zephyr/autoconf.h`、image、
+  `modules/zmk-vfx-beacon/beacon_sprite.spk` と `beacon_sprite_pack.inc`）は、GIF、pack、名前を持っている。
+  そこから決して表示したり貼ったりしない。画面の配置（zmk-vfx-beacon の README、glossary）は、ユーザーが
+  選んだもの（t-dzxf。t-er81、12 の試作のうちの配置 M。t-rq9h、2026-10-26: sprite name は HP bar の上の中央に
+  置き、katakana の名前は katakana font、ASCII の名前は unscii 16）。頼まれたときだけ変える。
 
-## Commits, pull requests, fleet files
+## commit、pull request、fleet のファイル
 
-- Commits ([CONTRIBUTING.md](https://github.com/akira-toriyama/.github/blob/main/CONTRIBUTING.md)):
-  glyph's `<:gemoji:>[(scope)]<sigil> <subject>`; the sigil is the version signal (`=` none, `~`
-  patch, `^` minor, `!` major; `%` acts as `!` past 1.0), the gemoji decides nothing (`glyph
-  emoji`); English imperative subjects, lowercase start; a PR title (the squash subject) is linted
-  too. `glyph lint --range origin/main..HEAD` before pushing; once per clone, `glyph hook install`
-  and `bash ../.github/scripts/picture-ban-check.sh --install-hook` (the picture ban's pre-commit
-  hook, run from the hub's clone beside this one; a worktree shares its clone's hooks; the hook
-  fails a commit when that clone has moved, and says how to reinstall).
-- Public repository on free Actions minutes: PR gates are deterministic checks only (build,
-  build-scope-test, keymap-test, tools-test, commit-lint, shellcheck, verify-eiji-sync,
-  verify-vkey-sync, draw-keymap's `fail_on_error`, actionlint, zizmor, repo-policy, picture-ban,
-  review-gate, taplo, textlint, the glossary build); never add a workflow that calls a paid API;
-  Claude reviews run locally. The main ruleset requires `lint / lint`, all four builds (prospector's
-  since 2026-10-04), `picture-ban / picture-ban` (since 2026-11-08), `review-gate / gate` and
-  `repo-policy / repo-policy`: a new build.yaml target joins it.
-- Fleet-managed, never edited here (fleet-sync in akira-toriyama/.github overwrites them):
-  `.github/workflows/{actionlint,commit-lint,repo-policy,taplo,task-lane,version-preview,zizmor}.yml`,
-  `.github/zizmor.yml`, `.github/dependabot.yml`, `docs/commit-convention.md`. `glyph.toml` came
-  from glyph v3's `glyph init --gemoji --v1-window`, carries a hand edit (#197) and has had its v1-acceptance
-  window removed: edit it, never regenerate it.
+- commit（[CONTRIBUTING.md](https://github.com/akira-toriyama/.github/blob/main/CONTRIBUTING.md)）: glyph の
+  `<:gemoji:>[(scope)]<sigil> <subject>`。sigil が version の信号で（`=` は無し、`~` は patch、`^` は minor、`!`
+  は major。`%` は 1.0 を過ぎると `!` として働く）、gemoji は何も決めない（`glyph emoji`）。subject は英語の
+  命令形で、小文字で始める。PR の title（squash の subject）も lint される。push の前に
+  `glyph lint --range origin/main..HEAD` をかける。clone ごとに 1 度、`glyph hook install` と
+  `bash ../.github/scripts/picture-ban-check.sh --install-hook` を実行する。後者は picture の禁止の pre-commit
+  hook で、この clone の横にある hub の clone から動かす。worktree は、その clone の hook を共有する。hub の
+  clone の場所が変わると、hook は commit を失敗させ、入れ直し方を示す。
+- public な repo で、無料の Actions の時間を使う。PR の gate は、決定的な check だけにする。今あるのは、build、
+  build-scope-test、keymap-test、tools-test、commit-lint、shellcheck、verify-eiji-sync、verify-vkey-sync、
+  draw-keymap の `fail_on_error`。ほかに、actionlint、zizmor、repo-policy、picture-ban、review-gate、taplo、
+  textlint、glossary の build。有料の API を呼ぶ workflow は決して足さない。Claude の review は手元で行う。main
+  の ruleset が求めるのは、`lint / lint`、4 つの build すべて（prospector のものは 2026-10-04 から）、
+  `picture-ban / picture-ban`（2026-11-08 から）、`review-gate / gate`、`repo-policy / repo-policy`。新しい
+  build.yaml の target は、これに加える。
+- fleet が管理し、ここでは決して編集しないもの（akira-toriyama/.github の fleet-sync が上書きする）:
+  `.github/workflows/{actionlint,commit-lint,repo-policy,taplo,task-lane,version-preview,zizmor}.yml`、
+  `.github/zizmor.yml`、`.github/dependabot.yml`、`docs/commit-convention.md`。`glyph.toml` は、glyph v3 の
+  `glyph init --gemoji --v1-window` から来たもので、手で編集してあり（#197）、v1 を受け入れる期間の設定は
+  外してある。編集はよいが、決して生成し直さない。

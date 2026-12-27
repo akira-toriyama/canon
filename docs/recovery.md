@@ -214,7 +214,7 @@ build's INFO level.
     Neither can make a stale -12 (a reboot drops every old connection, and
     the timeout drops that of a half away longer than 4 s), so a -12 then is
     an outsider's; none means no outsider is advertising now.
-  - The DEBUG image (CLAUDE.md, Debugging:
+  - The DEBUG image (CLAUDE.md, "デバッグと装置の操作":
     `firmware/imprint_dongle-logging-kconfig.uf2`), read with
     `--grep '(?i)slot'`, adds the slot addresses: an outsider's -12 comes
     right after `peripheral slot 0 occupied by <addr>` and

@@ -19,7 +19,7 @@ PALETTE_SLOTS = 6
 EFFECT_WORD = "effect"
 # The effects a half can draw, by the names the Imprint Dongle's port takes:
 # zmk-vfx-lantern's table LANTERN_EFFECT_LIST (src/effect.h), in its order. A new
-# effect lands here with the conf line that builds it (CLAUDE.md, Invariants).
+# effect lands here with the conf line that builds it (CLAUDE.md, "不変条件").
 EFFECTS = ("thin-ring", "disc", "stain", "cross-ring", "beams", "water", "dart", "heatmap", "layer-keys")
 # The effects `effect --daily` cycles through, one a day in this order: every
 # press effect, never the layer keys, which light nothing for a key press and
@@ -31,7 +31,7 @@ INTRO_WORD = "intro"
 # The intros a half can play as the boot light, by the names the Imprint
 # Dongle's port takes: zmk-vfx-lantern's table LANTERN_INTRO_LIST (src/intro.h), in
 # its order; one a pick. A new intro lands here with the conf line that builds
-# it (CLAUDE.md, Invariants).
+# it (CLAUDE.md, "不変条件").
 INTROS = ("bands", "star-waves")
 TEMPO_WORD = "tempo"
 # The tempo's two states, by the names the Imprint Dongle's port takes:

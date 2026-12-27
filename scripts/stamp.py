@@ -82,7 +82,7 @@ DIGEST_HEX = 12
 COMMON = ("build.yaml", "config/west.yml", "scripts/zmk-west.sh")
 LEGACY_DIRS = ("config/boards", "config/dts")  # ZMK's extra board and binding roots (zmk app/cmake/modules.cmake)
 # The own modules are the manifest's projects under this url: each pinned by a
-# full commit SHA (CLAUDE.md, Invariants), whose tree id the digest takes.
+# full commit SHA (CLAUDE.md, "不変条件"), whose tree id the digest takes.
 OWN_URL_BASE = "https://github.com/akira-toriyama"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 Pin = collections.namedtuple("Pin", "name path revision url")
