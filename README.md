@@ -56,13 +56,17 @@ so on battery they cost nothing: the own module
 [zmk-vfx-lantern](https://github.com/akira-toriyama/zmk-vfx-lantern), pinned by commit
 in `config/west.yml` like zmk-vfx-beacon, drives their LED rail (its README says
 how; on hardware 2026-10-19). Lit, the keys stay black until you type: each
-key press draws the effect of the day. The effect is a thin ring, a disc, a
-stain, a ring crossing both halves, beams along the key's row and column, water
-(waves in the palette's first and last colours), a dart (a bar running from the
-key to the far half through the palette's colours), or a heatmap. With the
-heatmap, the keys you type most and the keys around them glow, the hotter the
-brighter and the nearer the palette's first colour, and cool when you stop (the
-glossary: effect).
+key press draws the effect of the day. The effect is a disc, a stain, a ring
+crossing both halves, beams along the key's row and column, water (waves in the
+palette's first and last colours), a dart (a bar running from the key to the far
+half through the palette's colours), a heatmap, a pinwheel (two arms turning
+once round the key, over a wheel of the palette's colours), or bars (the key's
+column stands up and falls, higher the faster you type). With the heatmap, the
+keys you type most and the keys around them glow, the hotter the brighter and
+the nearer the palette's first colour, and cool when you stop (the glossary:
+effect).
+A thin ring, which fades out within a second, is never the effect of the day:
+you pick it by its name.
 The layer keys instead light, while you hold a layer other than the four
 arrow layers, the keys it gives a meaning of its own, in the layer's colour,
 and nothing for a key press (the glossary: layer keys).
@@ -70,19 +74,19 @@ A cable plugged in plays an intro, the ten-second star waves in red, blue
 and green until `python3 scripts/dongle.py intro bands` picks the palette's
 bands for a second instead (the glossary: intro).
 `python3 scripts/dongle.py effect <name>` (`thin-ring`, `disc`, `stain`,
-`cross-ring`, `beams`, `water`, `dart`, `heatmap`, `layer-keys`) picks the
-effect through
-the Imprint Dongle, which sends it to both halves over the split, where it
-survives a power cycle, and `python3 scripts/dongle.py effect` asks for it;
-until the first pick the halves draw the crossing ring. `python3
-scripts/dongle.py effect --daily` picks the effect of the day instead, the
-eight press effects in turn, one a day by the date, which is how the halves
-get a new effect each morning. A colour after the
+`cross-ring`, `beams`, `water`, `dart`, `heatmap`, `pinwheel`, `bars`,
+`layer-keys`) picks the effect through the Imprint Dongle, which sends it to
+both halves over the split, where it survives a power cycle, and `python3
+scripts/dongle.py effect` asks for it; until the first pick the halves draw the
+crossing ring. `python3 scripts/dongle.py effect --daily` picks the effect of
+the day instead, every press effect but the thin ring in turn, one a day by the
+date, which is how the halves get a new effect each morning. A colour after the
 name, `python3 scripts/dongle.py effect <name> RRGGBB`, draws that effect in
 the one colour (the stain dyes in it), and the pick without one returns to the
-palette's colours. The effects that grow from a key run faster the faster you
-type, up to twice at eight presses a second, until `python3 scripts/dongle.py
-tempo off` stops that (`tempo on` starts it again; the glossary: tempo). The effects' colours
+palette's colours. The rings, the disc, the stain, the beams, the dart and the
+pinwheel run faster the faster you type, up to twice at eight presses a second,
+until `python3 scripts/dongle.py tempo off` stops that (`tempo on` starts it
+again; the glossary: tempo). The effects' colours
 are the palette: `python3 scripts/dongle.py palette RRGGBB ...` hands six
 colours to the dongle the same way (slots 0..4 are five bands from the left
 half's outer columns to the right half's; the crossing ring and the beams take

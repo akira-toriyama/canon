@@ -120,9 +120,16 @@ class EffectTest(unittest.TestCase):
 
     def test_the_round_moves_on_by_one_effect_a_day(self):
         first = datetime.date(2026, 12, 23)
-        days = [lantern_line.daily_effect(first + datetime.timedelta(days=i)) for i in range(16)]
-        self.assertEqual(days[:8], ["water", "dart", "heatmap", "thin-ring", "disc", "stain", "cross-ring", "beams"])
-        self.assertEqual(days[8:], days[:8])
+        days = [lantern_line.daily_effect(first + datetime.timedelta(days=i)) for i in range(18)]
+        self.assertEqual(days[:9], ["cross-ring", "beams", "water", "dart", "heatmap", "pinwheel", "bars", "disc",
+                                    "stain"])
+        self.assertEqual(days[9:], days[:9])
+
+    def test_an_effect_outside_the_round_is_picked_by_hand(self):
+        for name in ("thin-ring", "layer-keys"):
+            with self.subTest(name):
+                self.assertNotIn(name, lantern_line.DAILY_EFFECTS)
+                self.assertEqual(lantern_line.effect_arguments([name]), [name])
 
     def test_daily_sends_the_day_s_effect_without_a_colour(self):
         with mock.patch.object(lantern_line, "ask_dongle", return_value=0) as ask, \
@@ -131,8 +138,8 @@ class EffectTest(unittest.TestCase):
             date.today.return_value = datetime.date(2026, 12, 23)
             args = argparse.Namespace(daily=True, effects=[])
             self.assertEqual(lantern_line.cmd_effect(args), 0)
-        ask.assert_called_once_with("effect", ["water"], args)
-        self.assertIn("the effect of 2026-12-23 is water (day 739973, 5 of the 8 in the round)", err.getvalue())
+        ask.assert_called_once_with("effect", ["cross-ring"], args)
+        self.assertIn("the effect of 2026-12-23 is cross-ring (day 739973, 2 of the 9 in the round)", err.getvalue())
 
 
 if __name__ == "__main__":

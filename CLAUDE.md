@@ -124,9 +124,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
 | canon の装置を探す | `python3 scripts/dongle.py list` | 4 つの target のそれぞれに、`/dev/cu.*` の port、`location=… serial=…`、`port free`（half は stamp で見分ける。右の half の product string は空）。`/Volumes/XIAO-SENSE  not mounted`、`flashers  none running` |
 | USB の firmware は、origin/main が build するものか | `python3 scripts/dongle.py check [--json]`（`git fetch` の後に。port は開かない） | 装置と、つながっていない target ごとに 1 行: `imprint_dongle  current  stamp=<12 hex>  main=<12 hex>  serial=…  product="Imprint Dongle"`。exit code は、すべての装置が `current` なら 0（つながっていない target は問題にしない）、`behind`（`since=<commits>`）、`off-main`、`debug`（`inputs=current\|behind\|off-main`）、`unstamped` なら 1、digest を計算できなければ 3 |
 | Prospector Dongle の画面を、消えていても点いていても見る | `python3 scripts/dongle.py shot --out <scratch>/shot.png`（git の work tree の中には決して書かない。log reader が port を持っている間は断る）を動かし、その PNG を Read で開く | stdout に PNG の path、stderr に `dongle.py shot: 280x240 in N bands, CRC-32 ok, …` |
-| half の effect を選ぶ、または聞く（pick） | `python3 scripts/dongle.py effect [--wait N] [<name> …] [RRGGBB]`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、`layer-keys` から 1 つ以上、その後に色を 1 つまで。何も付けなければ聞く。これらの代わりに `--daily` を付けると、その日の effect になる。押下の effect 8 つを上の順に並べ、その土地の日付の序数を 8 で割った余りで選び、色は付けない。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `effect ok` と名前、色を付けたならその色（`--daily` は、先に stderr に `the effect of <date> is <name> (day <ordinal>, <i> of the 8 in the round)` と出す）。聞いたときは、`effect <names> [RRGGBB]` か `effect none`（Mac が初めて選ぶまでは `none` で、その間 half は crossing ring を描く）。どちらも exit 0。点いている half の次のキーで、選んだ effect が描かれる（`layer-keys` では、押さえている Number、Symbol 1、Symbol 2、Function の layer が自分のキーを光らせ、そのキーはすべて右の half にある。押さえている Vkey layer は、half ごとに 15 個を光らせる。arrow layer と、キーだけの押下では、何も光らない）。色を設定している間は、どの effect もその 1 色で描き（stain の染めも）、設定が無ければ palette の色で描く。logging の image では、half に `effect: <mask> rrggbb stored`、dongle に `effect: pick <mask> rrggbb from …` と `effect: resent to half N` が出る（`<mask>` は pick の bit を hex 8 桁で書いたもので、`layer-keys` なら `00000100`。色が無ければ `rrggbb` は `000000`） |
+| half の effect を選ぶ、または聞く（pick） | `python3 scripts/dongle.py effect [--wait N] [<name> …] [RRGGBB]`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、`pinwheel`、`bars`、`layer-keys` から 1 つ以上、その後に色を 1 つまで。何も付けなければ聞く。これらの代わりに `--daily` を付けると、その日の effect になる。押下の effect から thin ring を除いた 9 つを上の順に並べ、その土地の日付の序数を 9 で割った余りで選び、色は付けない。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `effect ok` と名前、色を付けたならその色（`--daily` は、先に stderr に `the effect of <date> is <name> (day <ordinal>, <i> of the 9 in the round)` と出す）。聞いたときは、`effect <names> [RRGGBB]` か `effect none`（Mac が初めて選ぶまでは `none` で、その間 half は crossing ring を描く）。どちらも exit 0。点いている half の次のキーで、選んだ effect が描かれる（`layer-keys` では、押さえている Number、Symbol 1、Symbol 2、Function の layer が自分のキーを光らせ、そのキーはすべて右の half にある。押さえている Vkey layer は、half ごとに 15 個を光らせる。arrow layer と、キーだけの押下では、何も光らない）。色を設定している間は、どの effect もその 1 色で描き（stain の染めも）、設定が無ければ palette の色で描く。logging の image では、half に `effect: <mask> rrggbb stored`、dongle に `effect: pick <mask> rrggbb from …` と `effect: resent to half N` が出る（`<mask>` は pick の bit を hex 8 桁で書いたもので、`layer-keys` なら `00000100`。色が無ければ `rrggbb` は `000000`） |
 | half の intro（boot light に流れるもの）を選ぶ、または聞く | `python3 scripts/dongle.py intro [--wait N] [<name>]`（`bands` か `star-waves` のどちらか 1 つ。何も付けなければ聞く。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `intro ok` と名前。聞いたときは、`intro <name>` か `intro none`（Mac が初めて選ぶまでは `none` で、その間 half は star waves を流す）。どちらも exit 0。half の次の boot light（ケーブルを挿したとき、または起動）で、選んだ intro が流れる。bands は 1 秒、star waves は 10 秒。logging の image では、half に `intro: 0000000X stored`、dongle に `intro: pick 0000000X from …` と `intro: resent to half N` が出る |
-| tempo（速く打つほど effect が速くなる）を選ぶ、または聞く | `python3 scripts/dongle.py tempo [--wait N] [on \| off]`（何も付けなければ聞く。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `tempo ok on` か `tempo ok off`。聞いたときは、`tempo on` か `tempo off` か `tempo none`（Mac が初めて選ぶまでは `none` で、その間 half では tempo が働く）。どちらも exit 0。on なら、次の thin ring、disc、stain の輪、crossing ring、beams、water、dart は、ユーザーが 1 秒に 8 回打っている間、最大 2 倍の速さで進む。logging の image では、half に `tempo: 0000000X stored`、dongle に `tempo: pick 0000000X from …` と `tempo: resent to half N` が出る |
+| tempo（速く打つほど effect が速くなる）を選ぶ、または聞く | `python3 scripts/dongle.py tempo [--wait N] [on \| off]`（何も付けなければ聞く。断る条件と `--wait` は下の palette と同じ） | 選んだときは、stdout に `tempo ok on` か `tempo ok off`。聞いたときは、`tempo on` か `tempo off` か `tempo none`（Mac が初めて選ぶまでは `none` で、その間 half では tempo が働く）。どちらも exit 0。on なら、次の thin ring、disc、stain の輪、crossing ring、beams、dart、pinwheel は、ユーザーが 1 秒に 8 回打っている間、最大 2 倍の速さで進む。logging の image では、half に `tempo: 0000000X stored`、dongle に `tempo: pick 0000000X from …` と `tempo: resent to half N` が出る |
 | half の LED の色（palette）を設定する、または聞く | `python3 scripts/dongle.py palette [--wait N] [RRGGBB …]`（1 色から 6 色を、slot 0 から順に入れる。何も付けなければ聞く。log reader が port を持っている間は断る。USB に Imprint Dongle が無ければ exit 1 で、再試行はしない。`--wait N` を付けると、先に dongle を 0.5 秒ごとに探し、`not ready` と答える間は聞き直す。KVM switch は dongle を隠し、再起動させていることもある） | 設定したときは、stdout に `palette ok` と 6 つの `RRGGBB`。聞いたときは、`palette RRGGBB …` か `palette none`（slot が 4 つから 6 つになった変更をまたいで flash した装置も、次に設定するまで `none`）。どちらも exit 0。`--wait` を付けると、stderr にも `dongle.py: waited N s for the "Imprint Dongle"` と出て、再起動した dongle が設定を読み込んでいる間は `palette error: not ready …; asking again` と出る。点いている half の次の effect が、新しい色になる。logging の image では、half に `slots 0-1 … stored`、dongle に `N colour(s) from …` と `resent to half N` が出る |
 
 - **`ERROR … no bootloader volume` か `went away before the copy` が 1 度出たら止まる。ほかの keyboard の装置を
@@ -217,16 +217,18 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       intro）。bands は、palette の bands を 1 秒出す（`CONFIG_LANTERN_INTRO_BANDS`）。star waves は、赤・青・
       緑だけで、白は決して使わず、外側のキーから親指へ行って戻る 10 秒（`CONFIG_LANTERN_INTRO_STAR_WAVES`。
       glossary: star waves）。キーを押した後と、layer を押さえている間は、effect が出る（glossary: effect、thin
-      ring、disc、stain、crossing ring、beams、water、dart、heatmap、layer keys）。image には 9 つ入っている
-      （`CONFIG_LANTERN_THIN_RING`、`CONFIG_LANTERN_DISC`、`CONFIG_LANTERN_STAIN`、`CONFIG_LANTERN_CROSS_RING`、
-      `CONFIG_LANTERN_BEAMS`、`CONFIG_LANTERN_WATER`、`CONFIG_LANTERN_DART`、`CONFIG_LANTERN_HEATMAP`、
-      `CONFIG_LANTERN_LAYER_KEYS`）。tempo（`CONFIG_LANTERN_TEMPO`。glossary: tempo）も入っている。押下からの
-      時間とともに進む effect（thin ring、disc、stain の輪、crossing ring、beams、water、dart）は、直近 2 秒の
-      押下が 1 秒に 8 回になると、最大 2 倍の速さになる。押下は左右の half の分を数え、輪が飛ばないように、
-      速さをなめらかに変える。heatmap と layer keys は、自分の速さのまま。countdown（glossary）と、ほかの
-      picture（bands、solid、gradient、scatter）は、試しの image（`--kconfig`）のために module に残っている。
-      `CONFIG_LANTERN_BRIGHTNESS`（module の既定、16 %）は frame の上限を決め、effect はその下で最大の明るさで
-      描く。
+      ring、disc、stain、crossing ring、beams、water、dart、heatmap、pinwheel、bars、layer keys）。image には
+      11 個入っている（`CONFIG_LANTERN_THIN_RING`、`CONFIG_LANTERN_DISC`、`CONFIG_LANTERN_STAIN`、
+      `CONFIG_LANTERN_CROSS_RING`、`CONFIG_LANTERN_BEAMS`、`CONFIG_LANTERN_WATER`、`CONFIG_LANTERN_DART`、
+      `CONFIG_LANTERN_HEATMAP`、`CONFIG_LANTERN_PINWHEEL`、`CONFIG_LANTERN_BARS`、
+      `CONFIG_LANTERN_LAYER_KEYS`）。pinwheel と bars は、effect の見直し（t-q3e3）で足したもので、
+      実機ではまだ見ていない（2026-12-27）。tempo（`CONFIG_LANTERN_TEMPO`。glossary: tempo）も入っている。thin
+      ring、disc、stain の輪、crossing ring、beams、dart、pinwheel は、直近 2 秒の押下が 1 秒に 8 回になると、
+      最大 2 倍の速さになる。押下は左右の half の分を数え、輪が飛ばないように、速さをなめらかに変える。water、
+      heatmap、bars、layer keys は、自分の速さのまま。countdown（glossary）と、ほかの picture（bands、solid、
+      gradient、scatter）は、試しの image（`--kconfig`）のために module に残っている。
+      `CONFIG_LANTERN_BRIGHTNESS`（module の既定、16 %）は frame の上限を決め、effect
+      はその下で最大の明るさで描く。
     - pick は、どの intro を流すか、どの effect を描くか、tempo を働かせるかを決める。仕組みは module に 1 つで
       （`src/pick.c`）、語と behavior はそれぞれに 1 つある。`python3 scripts/dongle.py <word> …` は、Imprint
       Dongle の CDC ACM port に 1 行を渡す（`<word>` だけなら聞く。返事は `<word> ok …`、`<word> …`、
@@ -237,21 +239,21 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       しているものを 1 つも指さないときは、下の既定になる。名前と bit は、module にあるその語の表と、
       `scripts/lantern_line.py` にある、同じ名前を表の順に並べた一覧で決まる。新しい名前は、conf の行と glossary
       の項目と一緒に、1 つの PR で両方に入れる。
-      - `effect`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、
-        `layer-keys`。module の `LANTERN_EFFECT_LIST`、その `src/effect.h` と、`EFFECTS`。表の各行は、
-        `src/effects/` の下のファイルで定義した項目で、stain のものは thin ring のファイルにある）: 名前を
-        1 つ以上取る。今は 1 度に 1 つ使っていて、2 つ以上なら一緒に描く。その後に、色を 1 つまで
-        取る（t-rgp5）。色を付けると、選んだ effect はすべて、stain の染めも含めて、下に書く色の出どころの
-        代わりに、その 1 色で描く。色なしの pick で元に戻る。返事は、色が設定されていれば最後にその色を出す。NVS
-        の値は mask、続いて色を持ち、param2 が色になる（`0xRRGGBB`。0 なら effect 自身の色）。既定は crossing
-        ring で、ユーザーの評価が最も高かったもの（`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`、module の choice
+      - `effect`（`thin-ring`、`disc`、`stain`、`cross-ring`、`beams`、`water`、`dart`、`heatmap`、`pinwheel`、
+        `bars`、`layer-keys`。module の `LANTERN_EFFECT_LIST`、その `src/effect.h` と、`EFFECTS`。表の各行は、
+        `src/effects/` の下のファイルで定義した項目で、stain のものは thin ring のファイルにある）: 名前を 1
+        つ以上取る。今は 1 度に 1 つ使っていて、2 つ以上なら一緒に描く。その後に、色を 1 つまで取る（t-rgp5）。
+        色を付けると、選んだ effect はすべて、stain の染めも含めて、下に書く色の出どころの代わりに、その 1
+        色で描く。色なしの pick で元に戻る。返事は、色が設定されていれば最後にその色を出す。NVS の値は mask、
+        続いて色を持ち、param2 が色になる（`0xRRGGBB`。0 なら effect 自身の色）。既定は crossing ring で、
+        ユーザーの評価が最も高かったもの（`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`、module の choice
         `LANTERN_EFFECT_DEFAULT`。色は `CONFIG_LANTERN_EFFECT_COLOUR` で、0 のままなら palette の色）。bit 7 と
         9 は、どの effect のものでもない。そのため、`layer-keys` は bit 8、mask `0x100` で、`heatmap` は bit
-        10、`0x400` になる。heatmap は layer keys の 1 つ上の行で、layer keys は表の最後の行のままにする。色の
-        実機の記録は 2026-10-27（t-rgp5。3 つとも、zmk-vfx-lantern 3b6c21e を pin した image）:
-        `effect stain FF0000` で half が赤く染まり、`effect stain` で palette の色に戻った。dongle が
-        保存していた pick は、色より前の image からの flash の後も残った（`effect dart` と、前にも後にも答えた。
-        4 byte の mask は、色 0 として読まれた）。
+        10、`0x400`、`pinwheel` は bit 11、`0x800`、`bars` は bit 12、`0x1000` になる。layer keys
+        は表の最後の行のままにする。色の実機の記録は 2026-10-27（t-rgp5。3 つとも、zmk-vfx-lantern 3b6c21e を
+        pin した image）: `effect stain FF0000` で half が赤く染まり、`effect stain` で palette の色に戻った。
+        dongle が保存していた pick は、色より前の image からの flash の後も残った（`effect dart` と、
+        前にも後にも答えた。4 byte の mask は、色 0 として読まれた）。
       - `intro`（`bands`、`star-waves`。module の `LANTERN_INTRO_LIST`、その `src/intro.h` と、`INTROS`。
         t-qvgv）: 名前は 1 つで、half の次の boot light（起動か、ケーブルを挿したとき）に流れる。既定は star
         waves（`CONFIG_LANTERN_INTRO_DEFAULT_STAR_WAVES`）。
@@ -279,11 +281,13 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       それを `dongle.py palette --wait 600` に渡す（2026-10-21 から。値は GIF から出たものなので、commit、PR、
       文書には決して書かない。「Privacy: sprite」の節）。daily effect（t-2d9r）: `dongle.py effect --daily` は、
       同じ run の 4 番目の段で、palette の後に動き、その日の押下の effect を色なしで選ぶ。選ぶのは、
-      `scripts/lantern_line.py` の `DAILY_EFFECTS`（`EFFECTS` から `layer-keys` を除いたもの）から、その土地の
-      日付の `toordinal()` をその数で割った余りによる。状態のファイルは無く、同じ日付なら、どのマシンでも
-      同じ名前になる。layer keys は、単独では押下で何も光らないので、この順番には決して入らない（t-gwsw の
-      重ね方）。こうして half は、毎朝、その日の palette で新しい effect を描く。保存してあった layer keys の
-      pick は、これで置き換わる。新しい押下の effect は、`EFFECTS` に入ればこの順番に入る。
+      `scripts/lantern_line.py` の `DAILY_EFFECTS`（`EFFECTS` から `thin-ring` と `layer-keys` を除いた 9 つ）
+      から、その土地の日付の `toordinal()` をその数で割った余りによる。状態のファイルは無く、同じ日付なら、
+      どのマシンでも同じ名前になる。layer keys は、単独では押下で何も光らないので、
+      この順番には決して入らない（t-gwsw の重ね方）。thin ring も入れない。打った half では crossing ring
+      と同じキーが光り、stain も同じ輪を描くので、その日だけ違って見えることが無い（t-q3e3）。どちらも、
+      名前を付ければ選べる。こうして half は、毎朝、その日の palette で新しい effect を描く。保存してあった
+      layer keys の pick は、これで置き換わる。新しい押下の effect は、`EFFECTS` に入ればこの順番に入る。
     - ZMK の split transport は、behavior を node の名前で指す。そのため `palette`、`hit`、`layer`、`effect`、
       `intro`、`tempo` は、imprint の 3 つの target すべてで同じ node になる（keymap の behavior）。dongle は、
       module の palette、pick、hit、layer の側を build する（Prospector Dongle は、module のどれも build
@@ -303,9 +307,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       があると `CONFIG_LANTERN_HIT` が入る）を通して、もう一方の half に中継する。送る先は、link の peripheral
       latency が 0 の half だけ。half は、USB から給電されている間、それを求める（module の `src/latency.c`）。
       そのため、電池で動いていて暗い half には、何も届かない。crossing ring は hit を必要とする。beams の行に
-      沿う beam は、hit で split を越える。thin ring、disc、water、dart は、もう一方の half の押下を hit で
-      描く。stain は hit で染め、tempo はもう一方の half の押下を hit で数える。wake は、idle で暗い half を hit
-      で点ける（下の rail の不変条件）。
+      沿う beam は、hit で split を越える。thin ring、disc、water、dart、pinwheel、bars は、もう一方の half の
+      押下を hit で描く。stain は hit で染め、tempo はもう一方の half の押下を hit で数える。wake は、idle
+      で暗い half を hit で点ける（下の rail の不変条件）。
     - layer keys は、behavior の node `layer` を必要とする（t-6ttk。hit と同じく、node があると
       `CONFIG_LANTERN_LAYER` が入る）。keymap が動くのは dongle なので、dongle が half に送る。送るのは、
       `layers` の組に名前があり、押さえている中で最も上にある layer が、独自の働きを bind しているキーと、その

@@ -20,13 +20,16 @@ EFFECT_WORD = "effect"
 # The effects a half can draw, by the names the Imprint Dongle's port takes:
 # zmk-vfx-lantern's table LANTERN_EFFECT_LIST (src/effect.h), in its order. A new
 # effect lands here with the conf line that builds it (CLAUDE.md, "不変条件").
-EFFECTS = ("thin-ring", "disc", "stain", "cross-ring", "beams", "water", "dart", "heatmap", "layer-keys")
+EFFECTS = ("thin-ring", "disc", "stain", "cross-ring", "beams", "water", "dart", "heatmap",
+           "pinwheel", "bars", "layer-keys")
 # The effects `effect --daily` cycles through, one a day in this order: every
-# press effect, never the layer keys, which light nothing for a key press and
-# so would leave one day in the round without a press effect (t-gwsw's
-# layering: one press effect a day, the layer keys only by hand, on top of
-# it). A new press effect joins the round by joining EFFECTS.
-DAILY_EFFECTS = tuple(e for e in EFFECTS if e != "layer-keys")
+# effect but two, which are picked by hand only. The layer keys light nothing
+# for a key press and so would leave one day in the round without a press
+# effect (t-gwsw's layering: one press effect a day, the layer keys on top of
+# it). On the pressed half the thin ring lights the keys the crossing ring
+# lights, and the stain draws the same ring, so its day would look like theirs
+# (t-q3e3). A new press effect joins the round by joining EFFECTS.
+DAILY_EFFECTS = tuple(e for e in EFFECTS if e not in ("thin-ring", "layer-keys"))
 INTRO_WORD = "intro"
 # The intros a half can play as the boot light, by the names the Imprint
 # Dongle's port takes: zmk-vfx-lantern's table LANTERN_INTRO_LIST (src/intro.h), in
@@ -41,7 +44,7 @@ TEMPOS = ("on", "off")
 # flash-dongle.sh --wait's rate.
 WAIT_POLL_S = 0.5
 # Before their line: more spaces than zmk-vfx-lantern's port.c holds in a line
-# (its LINE_LIMIT, 167 with nine effect names) and a newline, so that whatever
+# (its LINE_LIMIT, 199 with eleven effect names) and a newline, so that whatever
 # a lost connection left in the dongle's buffer (a set typed in a terminal and
 # never sent) overflows with them and is dropped at the newline without a
 # reply (its feed()); a bare newline would complete the leftover, run it and
