@@ -277,8 +277,8 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
       `palette none` と答える。daily palette（t-0967）: sprite sender が最後に送った sprite の GIF の 5 色で、
       zmk-vfx-beacon の `sprite-sender colours` が出す。dotfiles の LaunchAgent が、差し替えに成功するたびに、
       それを `dongle.py palette --wait 600` に渡す（2026-10-21 から。値は GIF から出たものなので、commit、PR、
-      文書には決して書かない。「プライバシー: sprite」の節）。daily effect（t-2d9r）: `dongle.py effect --daily`
-      は、同じ run の 4 番目の段で、palette の後に動き、その日の押下の effect を色なしで選ぶ。選ぶのは、
+      文書には決して書かない。「Privacy: sprite」の節）。daily effect（t-2d9r）: `dongle.py effect --daily` は、
+      同じ run の 4 番目の段で、palette の後に動き、その日の押下の effect を色なしで選ぶ。選ぶのは、
       `scripts/lantern_line.py` の `DAILY_EFFECTS`（`EFFECTS` から `layer-keys` を除いたもの）から、その土地の
       日付の `toordinal()` をその数で割った余りによる。状態のファイルは無く、同じ日付なら、どのマシンでも
       同じ名前になる。layer keys は、単独では押下で何も光らないので、この順番には決して入らない（t-gwsw の
@@ -459,13 +459,13 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   製品で（manifest、patch の組、draft が 1 つずつ。t-tbaf）、分けると、patch だけの修正（たとえば #148）がどの
   version も動かさなくなる。
 
-## プライバシー: sprite
+## Privacy: sprite
 
 - **この repo は public で、sprite の GIF は個人のもの。sprite name は、その題材の名前になる。** GIF と、GIF
   から作ったもの（sprite pack、frame、C の配列、preview、`shot` の PNG）を、commit、PR、issue、CI、release に
   決して入れない。次のものを、commit メッセージ、PR の title・本文・コメント、issue、release note、文書、code の
-  コメント、test、workflow に決して書かない（zmk-vfx-beacon の CLAUDE.md の、sprite のプライバシーの節と
-  同じ一覧。2 つを一緒に変える）:
+  コメント、test、workflow に決して書かない（zmk-vfx-beacon の CLAUDE.md の「Privacy: sprite」の節と同じ一覧。
+  2 つを一緒に変える）:
   - ユーザーの GIF の path かファイル名、番号、rotation の中の位置、rotation の範囲か数、題材、sprite name
     かその文字のどれか。
   - ユーザーが見せた、build した、送った sprite について、見たり測ったりしたもの。canvas・ink・余白の大きさ、

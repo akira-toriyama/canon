@@ -501,7 +501,7 @@ done
 if [ "$LOGGING" -eq 1 ]; then echo " logging     : ${LOGGING_CONF[*]}"; fi
 if [ "$RESET" -eq 1 ]; then echo " reset       : CONFIG_ZMK_SETTINGS_RESET_ON_START=y"; fi
 if [ -n "$SPRITE" ]; then
-  # The size still tells something of the GIF (CLAUDE.md, "プライバシー: sprite").
+  # The size still tells something of the GIF (CLAUDE.md, Privacy).
   echo " sprite      : a $(wc -c <"$SPRITE" | tr -d ' ') byte GIF (prospector only; neither its path nor its name is printed)"
 fi
 if [ ${#KCONFIG[@]} -gt 0 ]; then echo " kconfig     : ${KCONFIG[*]}"; fi
@@ -530,7 +530,7 @@ fi
 if [ ${#OWN_NAMES[@]} -gt 0 ]; then in_container pin "${OWN_NAMES[@]}"; fi
 # After the pin step, which clones zmk-vfx-beacon or moves it to the pin: the
 # name rule is that of the tree the build reads. The script says on stderr which
-# alphabet the name is in (CLAUDE.md, "プライバシー: sprite").
+# alphabet the name is in (CLAUDE.md, Privacy).
 if [ -n "$SPRITE" ]; then
   if [ -n "$(module_index zmk-vfx-beacon)" ]; then
     beacon="$CFG/.modules/zmk-vfx-beacon"
