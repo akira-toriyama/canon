@@ -165,16 +165,16 @@ def parser():
                     "both halves over the split (zmk-vfx-lantern's effect behavior; a half that is away gets it when it "
                     "is back) and answers 'effect ok' with the names, and the colour when one was given; each half "
                     "keeps the pick across boots and draws the picked effects its image builds (the product images "
-                    "build all nine; two or more names draw together), the crossing ring until the first pick. A "
+                    "build all eleven; two or more names draw together), the crossing ring until the first pick. A "
                     "colour after the names, one at most, draws every picked effect in that one colour (the stain "
                     "dyes in it) in place of the palette's colours; a pick without one returns to the palette's. "
                     "With no name the reply is 'effect' with the dongle's pick, and its colour when one is set, or "
                     "'effect none' before any. --daily picks the effect of the day instead, without a colour: "
-                    "the press effects (%s) in that order, one a day round and round (the day's ordinal modulo "
-                    "their count), the same on any machine on the same date; the LaunchAgent in dotfiles sends "
-                    "it every morning after the day's palette, so the halves draw a new effect each day in the "
-                    "day's sprite's colours (a stored pick of the layer keys is replaced: add them by hand, "
-                    "'effect NAME layer-keys'). Refuses while another process holds the port (it would take the "
+                    "every press effect but the thin ring (%s), in that order, one a day round and round (the "
+                    "day's ordinal modulo their count), the same on any machine on the same date; the LaunchAgent "
+                    "in dotfiles sends it every morning after the day's palette, so the halves draw a new effect "
+                    "each day in the day's sprite's colours (a stored pick of the layer keys is replaced: add them "
+                    "by hand, 'effect NAME layer-keys'). Refuses while another process holds the port (it would take the "
                     "reply). Never sets 1200 baud. Names: %s." % (", ".join(DAILY_EFFECTS), ", ".join(EFFECTS)),
         epilog="Exit status: 0 'effect ok' (pick) or the names (ask), 1 'effect error', no reply, or no "
                "Imprint Dongle on USB (--wait N polls for it first, as palette's), 2 usage (a name not in the "
@@ -185,8 +185,8 @@ def parser():
                         "them draws in, six hex digits (# or 0x allowed in front); no colour = the palette's "
                         "colours" % ", ".join(EFFECTS))
     s.add_argument("--daily", action="store_true",
-                   help="pick the effect of the day (the press effects in turn, one a day, no colour) in place "
-                        "of names; stderr names it and its place in the round")
+                   help="pick the effect of the day (the press effects but the thin ring in turn, one a day, no "
+                        "colour) in place of names; stderr names it and its place in the round")
     dongle_options(s)
     s.set_defaults(func=cmd_effect)
 
@@ -214,9 +214,9 @@ def parser():
                     "and print the dongle's reply line. With a state the dongle stores the pick, sends it to both "
                     "halves over the split (zmk-vfx-lantern's tempo behavior; a half that is away gets it when it is "
                     "back) and answers 'tempo ok' with the state; each half keeps the pick across boots and, on, "
-                    "runs the effects that grow with a press's age (the rings, the disc, the stain, the beams, the "
-                    "water, the dart) up to twice as fast at eight presses a second over the last two seconds, "
-                    "both halves' presses counted; the heatmap and the layer keys keep their own time. Until the "
+                    "runs the rings, the disc, the stain, the beams, the dart and the pinwheel up to twice as fast "
+                    "at eight presses a second over the last two seconds, both halves' presses counted; the water, "
+                    "the heatmap, the bars and the layer keys keep their own time. Until the "
                     "first pick the tempo runs. With no state the reply is 'tempo' with the dongle's pick, or "
                     "'tempo none' before any. Refuses while another process holds the port (it would take the "
                     "reply). Never sets 1200 baud.",

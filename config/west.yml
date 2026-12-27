@@ -38,7 +38,7 @@ manifest:
     # scripts/build-zmk.sh checks it out at this pin before every build.
     - name: zmk-vfx-beacon
       remote: akira-toriyama
-      revision: cae7d89de2695ecd00596000e471e6a498f727d6
+      revision: a8909ef6d7b6f9164457fa0ba2b13b7f7e0fb28d
       path: modules/zmk-vfx-beacon
     # zmk-vfx-lantern (own module): the halves' key LEDs, lit only while USB
     # powers the half and it is in use (CONFIG_ZMK_IDLE_TIMEOUT without a key
@@ -48,7 +48,7 @@ manifest:
     # the bands or the star waves, the pick scripts/dongle.py intro hands the
     # Imprint Dongle saying which (config/lantern_rail.dtsi, imprint_left.conf
     # / imprint_right.conf), and what they show: every key black until a press,
-    # or a held layer, draws the effect of the day, nine built into the
+    # or a held layer, draws the effect of the day, eleven built into the
     # halves' images and the pick scripts/dongle.py effect hands the Imprint
     # Dongle saying which draws, in the colours of the palette
     # scripts/dongle.py palette hands it the same way, or in the one colour
@@ -66,7 +66,7 @@ manifest:
     # after a merge there.
     - name: zmk-vfx-lantern
       remote: akira-toriyama
-      revision: 03a2daf83b8ed815703e4b1f0fa4de4c9921fd79
+      revision: 2df7502683d34101c5505489c6adb8e06a1cb452
       path: modules/zmk-vfx-lantern
   self:
     path: config

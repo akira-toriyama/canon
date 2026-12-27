@@ -329,6 +329,8 @@ when it is back.
 - The [[water]] takes the first on a crest and the last in a trough, the ones between on the slopes.
 - The [[dart]] takes all of them in slot order as it runs, the first at the pressed key.
 - The [[heatmap]] takes the last on a cold key, running to the first on the hottest.
+- The [[pinwheel]] takes them by the direction from the pressed key, the first to its right and the last to its left.
+- The [[bars]] take them by height, the first on a column's lowest key and the last three key units above it.
 - The [[layer keys]] take the slot each layer is paired with.
 - The line on the dongle's USB serial port and its replies (`palette ok …`, `palette none`, `palette error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c), which reads the [[effect]]'s line too; the storage, the behavior and the resend: its [`src/palette.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/palette.c).
 - The daily palette (t-0967): the five colours the [[sprite sender]]'s `sprite-sender colours` prints for the GIF it last sent (zmk-vfx-beacon's `tools/sprite_colours.py`: the heaviest lively colour first), which the LaunchAgent in the user's dotfiles hands to `python3 scripts/dongle.py palette --wait 600` after each successful swap (every morning since 2026-10-21), so the key LEDs follow the [[Prospector Dongle]]'s [[sprite]]; a day whose swap failed sends no palette.
@@ -351,21 +353,22 @@ on by default at 10000, its [`src/keys.c`](https://github.com/akira-toriyama/zmk
 ### effect
 The moving picture a key press draws on the [[Cyboard Imprint]]'s key LEDs, or
 the still one of a held [[layer]] (the [[layer keys]]), and the pick of which
-draws. Nine are built into the halves' images ([[thin ring]], [[disc]],
+draws. Eleven are built into the halves' images ([[thin ring]], [[disc]],
 [[stain]], [[crossing ring]], [[beams]], [[water]], [[dart]], [[heatmap]],
-[[layer keys]]; `config/imprint_left.conf`), and `python3 scripts/dongle.py
-effect <name> [RRGGBB]` (`thin-ring`, `disc`, `stain`, `cross-ring`, `beams`,
-`water`, `dart`, `heatmap`, `layer-keys`, then one colour at most) hands the [[Imprint Dongle]] the
+[[pinwheel]], [[bars]], [[layer keys]]; `config/imprint_left.conf`), and
+`python3 scripts/dongle.py effect <name> [RRGGBB]` (`thin-ring`, `disc`,
+`stain`, `cross-ring`, `beams`, `water`, `dart`, `heatmap`, `pinwheel`,
+`bars`, `layer-keys`, then one colour at most) hands the [[Imprint Dongle]] the
 pick, and its colour when one is given, which it keeps in its settings and
 carries to both halves through the [[behavior]] node `effect` of
 [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the
 [[palette]], and resends with it after each battery report of a half; `effect`
 alone asks (`effect …`, the colour last when one is set, `effect none`).
-- The default (t-5hqx): until the Mac's first pick, and whenever the stored pick names none of the built nine, a half draws the [[crossing ring]] (`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`).
+- The default (t-5hqx): until the Mac's first pick, and whenever the stored pick names none of the built eleven, a half draws the [[crossing ring]] (`CONFIG_LANTERN_EFFECT_DEFAULT_CROSS_RING`).
 - The colour (t-rgp5): with one, every picked effect draws in that one colour, the [[stain]]'s dye too, in place of its colour source in the [[palette]] (that entry lists each effect's); a pick without a colour returns to the palette's. The dongle and the halves keep it with the pick (after the mask under `lantern/effect/mask`, one value; the behavior's second parameter, 0xRRGGBB, 0 for the palette's), and a change of the colour clears a half's running effects as a change of the pick does. Without a host zmk-vfx-lantern lets a split central's keymap bind `&effect <mask> <colour>` or its node `effect_next`, the next effect in turn, as `&intro` and `&tempo` bind the other picks (its README); canon's keymap binds none of them, the Mac picks, and none is verified on hardware. The colour on hardware 2026-10-27 (the stain red, then the palette's colours again; a stored pick survived the flash from the image before the colour).
-- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_EFFECT_LIST` ([`src/effect.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.h); bits 7 and 9 are no effect's, so `layer-keys` is bit 8 and `heatmap` bit 10, the line above the layer keys, which stay the last line), and the names alone, in its order, `EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py); a new effect lands in both, with the conf line that builds it and an entry here, in one PR. Two or more names draw together; the daily effect (t-2d9r) is one press effect at a time, the [[layer keys]] never in the rotation and only by hand with it (`effect dart layer-keys`), since over a press effect the layer's keys share the frame's cap and dim while it draws (t-gwsw, the user's choice on 2026-11-02).
+- The names and the bit each carries: [[zmk-vfx-lantern]]'s table `LANTERN_EFFECT_LIST` ([`src/effect.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.h); bits 7 and 9 are no effect's, so `layer-keys` is bit 8, `heatmap` bit 10, `pinwheel` bit 11 and `bars` bit 12; the layer keys stay the last line), and the names alone, in its order, `EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py); a new effect lands in both, with the conf line that builds it and an entry here, in one PR. Two or more names draw together; the daily effect (t-2d9r) is one press effect at a time, the [[layer keys]] never in the rotation and only by hand with it (`effect dart layer-keys`), since over a press effect the layer's keys share the frame's cap and dim while it draws (t-gwsw, the user's choice on 2026-11-02).
 - The line on the dongle's port and its replies (`effect ok …`, `effect …`, `effect none`, `effect error: …`): zmk-vfx-lantern's [`src/port.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/port.c); the storage, the behavior and the resend: its [`src/effect.c`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/effect.c); the drawing: its `src/keys.c`.
-- The daily effect (t-2d9r): `python3 scripts/dongle.py effect --daily` picks the press effect of the day, the eight (every effect but the [[layer keys]], which alone light nothing for a press: `DAILY_EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py)) in `EFFECTS`' order at the local date's ordinal (`date.toordinal()`) modulo eight, without a colour, so the same date names the same effect on any machine and no state is kept; the LaunchAgent in the user's dotfiles sends it every morning as the stage after the daily [[palette]] (a morning whose swap or palette failed changes neither), so the halves draw a new effect each day in that day's sprite's colours. The layer keys join only by hand, `effect <name> layer-keys`, for that day (t-gwsw's layering).
+- The daily effect (t-2d9r): `python3 scripts/dongle.py effect --daily` picks the press effect of the day, one of nine (every effect but the [[layer keys]], which alone light nothing for a press, and the [[thin ring]], whose entry says why: `DAILY_EFFECTS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py)) in `EFFECTS`' order at the local date's ordinal (`date.toordinal()`) modulo nine, without a colour, so the same date names the same effect on any machine and no state is kept; the LaunchAgent in the user's dotfiles sends it every morning as the stage after the daily [[palette]] (a morning whose swap or palette failed changes neither), so the halves draw a new effect each day in that day's sprite's colours. The layer keys join only by hand, `effect <name> layer-keys`, for that day (t-gwsw's layering).
 - **Don't call it:** animation, lighting mode, RGB effect, underglow effect (ZMK's underglow is off on every target), 光り方, エフェクト設定
 
 ### thin ring
@@ -374,6 +377,7 @@ at twelve key units a second and fades out within a second, each press in the
 [[palette]]'s next colour ([[zmk-vfx-lantern]]'s `CONFIG_LANTERN_THIN_RING`, its
 `src/effects/thin_ring.c`; t-6ttk, OK on hardware 2026-10-21).
 - With the hit (the [[crossing ring]]'s relay) a press of the other half rings in too, in across the split.
+- Picked by hand only: the daily [[effect]] leaves it out, since on the pressed half it lights the keys the [[crossing ring]] lights, and the [[stain]] draws the same ring (t-q3e3).
 - **Don't call it:** ripple (zmk-rgb-matrix's name for the idea; fine in prose about that project), wave, ring alone where the [[crossing ring]] could be meant
 
 ### disc
@@ -455,6 +459,27 @@ hardware 2026-11-02).
 - The footprints (bit 9; each pressed key lit at once in the palette's next colour and fading out over two seconds, the user's own idea of 2026-10-28, OK on hardware the morning of 2026-11-02 and in main for canon#305) were dropped for the heatmap the same day: the user kept one of the two effects whose keys stay lit after a press. The press glow (2026-10-21, twice NG) and the held (2026-10-27, NG) lit one key too. Bit 9 joins bit 7 as a bit no effect takes again; a stored pick of it falls to the default.
 - **Don't call it:** heat map, typing heatmap in prose (QMK's name), hot keys, key usage, afterglow, footprints (dropped), ヒートマップ in English text
 
+### pinwheel
+The [[effect]] `pinwheel`: two opposite arms, four and a half key units long,
+start along each pressed key's row and turn once round the key in a second,
+fading out as they turn, clockwise round a key left of the board's middle and
+the other way round one right of it. An arm's colour is its direction from the
+key, the [[palette]]'s first to the right and the last to the left, so the
+arms uncover a wheel of the day's colours (`CONFIG_LANTERN_PINWHEEL`, the
+module's `src/effects/pinwheel.c`; t-q3e3, not yet seen on hardware).
+- With the hit the arms of a key near the split, a thumb's, turn over the other half's keys too.
+- **Don't call it:** propeller, windmill, spinner, radar, 風車 in English text
+
+### bars
+The [[effect]] `bars`: each press stands a bar in its key's column, from the
+column's lowest key up to 2.7 key units, which falls to nothing within 0.9 s.
+The bars of a column add up, so the columns stand higher the faster you type,
+like a level meter's, in the [[palette]]'s first colour at the foot and the
+others above it (`CONFIG_LANTERN_BARS`, the module's `src/effects/bars.c`;
+t-q3e3, not yet seen on hardware).
+- A press lifts the columns beside its own too, half as high at one key unit and not at all from two on. With the hit a thumb near the split lifts the other half's nearest column by a quarter of its bar.
+- **Don't call it:** level meter (fine as the comparison), equalizer, VU meter, columns, 棒グラフ in English text
+
 ### layer keys
 The [[effect]] `layer-keys`: while a [[layer]] is held, the keys it gives a
 meaning of its own (neither `&none` nor `&trans` nor the same [[behavior]] and
@@ -473,15 +498,17 @@ hardware 2026-10-28).
 - **Don't call it:** layer indicator, layer lights, layer highlight, active keys, 使える鍵だけ光る in English text
 
 ### tempo
-Whether the [[effect]]s that grow with a press's age run faster the faster the
-user types, and the pick of it (t-6ttk, 2026-11-02). With the tempo on, the
-[[thin ring]], the [[disc]], the [[stain]]'s ring, the [[crossing ring]], the
-[[beams]], the [[water]] and the [[dart]] run up to twice their speed at eight
+Whether seven of the [[effect]]s run faster the faster the user types, and the
+pick of it (t-6ttk, 2026-11-02). With the tempo on, the [[thin ring]], the
+[[disc]], the [[stain]]'s ring, the [[crossing ring]], the [[beams]], the
+[[dart]] and the [[pinwheel]] run up to twice their speed at eight
 presses a second over the last two seconds, both halves' presses counted. These
 effects return to their own speed within a couple of seconds of the typing
-slowing; the speed changes smoothly and a ring in flight bends, never jumps. The [[heatmap]]
-and the [[layer keys]] keep their own time ([[zmk-vfx-lantern]]'s
-`CONFIG_LANTERN_TEMPO`, its `src/hits.c`; `config/imprint_left.conf` builds it).
+slowing; the speed changes smoothly and a ring in flight bends, never jumps. The
+[[water]], the [[heatmap]], the [[bars]] and the [[layer keys]] keep their own
+time: at twice its speed the water would blink, and the bars would stand about
+half as high ([[zmk-vfx-lantern]]'s `CONFIG_LANTERN_TEMPO`, its `src/hits.c`;
+`config/imprint_left.conf` builds it).
 - The pick: `python3 scripts/dongle.py tempo on|off` hands the [[Imprint Dongle]] the pick, one state, which it keeps in its settings (`lantern/tempo/mask`) and carries to both halves through the [[behavior]] node `tempo` of [`config/imprint_behaviors.dtsi`](../config/imprint_behaviors.dtsi), as the [[effect]]'s pick, and resends with the palette after each battery report of a half; `tempo` alone asks (`tempo on`, `tempo off`, `tempo none`).
 - The default: until the Mac's first pick, and whenever the stored pick names neither state, the tempo runs (the module's `CONFIG_LANTERN_TEMPO_DEFAULT`, y).
 - The states and the bit each carries (`on` 0, `off` 1; two bits because an empty mask is no pick): zmk-vfx-lantern's `LANTERN_TEMPO_LIST` ([`src/tempo.h`](https://github.com/akira-toriyama/zmk-vfx-lantern/blob/main/src/tempo.h)) and `TEMPOS` in [`scripts/lantern_line.py`](../scripts/lantern_line.py). One state a pick (both: `tempo error: on or off, not both`).
