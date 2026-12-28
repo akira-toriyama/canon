@@ -13,7 +13,7 @@ from usb_devices import DEVICES, DONGLES, US, zmk_devices
 
 # Unstamped product string -> target, for check's report of a device built
 # before the stamp; "" is reported without a target (the right half, or another
-# ZMK board). The ist dongles of zmk-hid-host are ZMK too, and not canon's.
+# ZMK board). The ist dongles of another repository are ZMK too.
 UNSTAMPED_TARGETS = dict((DEVICES[name], name) for name in DONGLES + ("imprint_left",))
 UNSTAMPED_PRODUCTS = set(UNSTAMPED_TARGETS) | {""}
 

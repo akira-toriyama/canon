@@ -128,9 +128,9 @@ What the scripts do ([flash-impl.sh](../scripts/flash-impl.sh)):
   takes the first such volume under `/Volumes`, hence one device in its
   bootloader at a time.
 - Nothing else may enter a UF2 bootloader while they run: a XIAO (the
-  Prospector Dongle, the ist dongle of zmk-hid-host) would get
-  `imprint_dongle*.uf2`, any other board (zmk-hid-host's Feather RP2040, for
-  one) would be taken for a half.
+  Prospector Dongle, the ist dongle of another repository) would get
+  `imprint_dongle*.uf2`, any other board (a Feather RP2040, for one) would be
+  taken for a half.
 - They hold the lock `flash-dongle.sh` takes, and `flash-dongle.sh` also
   refuses while they run, so in B the Imprint Dongle goes by double-tap like the
   halves.

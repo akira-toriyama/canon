@@ -640,7 +640,7 @@ packs it with its back view, names it from the [[name dictionary]] when it can
 and sends it; a LaunchAgent in the user's dotfiles
 runs it once a day, and a failed day is skipped; its `colours` subcommand prints
 the colours of the GIF it last sent, for the [[palette]]. Its config (`sender.json`) and
-state live in the private dotfiles-private, the state ignored by git, and the
+state live in the user's private settings repository, the state ignored by git, and the
 collection is a sparse clone only that config and the `clone.sh` beside it name
 ([`assets/README.md`](../assets/README.md)), off the user's own repositories.
 - **Don't call it:** BLESend, uploader, daily swap script, 送信スクリプト, 送信アプリ
