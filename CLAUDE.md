@@ -17,9 +17,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   する。zmk-vfx-beacon の sprite receiver（`CONFIG_BEACON_SPRITE_RECEIVE`、shield の既定）が入ってからは、
   `Prospector Dongle` の名前で、接続できる広告も出す。sprite sender が、sprite pack を sprite room に
   書き込めるようにするためである（2026-10-12。実機では 2026-10-13 から毎日）。sprite sender は zmk-vfx-beacon の
-  `tools/sprite-sender` で、dotfiles の LaunchAgent が 1 日 1 回動かす。その設定と状態は dotfiles-private にある
-  （glossary）。Prospector Dongle は、pairing を決してしない（`CONFIG_ZMK_BLE=n`）。USB では、product が
-  `Prospector Dongle` の CDC ACM port 1 つになり、HID は無い（2026-09-26）。画面は、キーを押さないまま
+  `tools/sprite-sender` で、dotfiles の LaunchAgent が 1 日 1 回動かす。その設定と状態は、ユーザーの private の
+  設定の repo にある（glossary）。Prospector Dongle は、pairing を決してしない（`CONFIG_ZMK_BLE=n`）。USB では、
+  product が `Prospector Dongle` の CDC ACM port 1 つになり、HID は無い（2026-09-26）。画面は、キーを押さないまま
   5 分たつと消える（`CONFIG_BEACON_SCREEN_OFF_AFTER_S`、既定は 300。2026-10-04 に 20 秒の設定で見た）。
 - [chord](https://github.com/akira-toriyama/chord)（別の repo）は macOS の host bridge で、Imprint Dongle の
   vendor HID report を読む（`&vkey` は 0x20、split battery は 0x21）。
@@ -346,7 +346,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   `config/imprint_behaviors.dtsi`）: `python3 scripts/gen-vkey-aliases.py` が、chord の `[v-key-aliases]`
   のための `config/vkey-aliases.toml` を書き（dotfiles には手で貼る）、`verify-vkey-sync.yml` が照合する。id
   は、`0x01` と、Vkey layer ごとに 30 個のブロックで、`0x10`、`0x30`、`0x50`、`0x70` から始まる（最後は
-  `0x8D`）。`0xA0`-`0xBF` は ist dongle のもの（zmk-hid-host）。chord は、ホストごとに 1 つの名前空間で id を
+  `0x8D`）。`0xA0`-`0xBF` は、別の repo の ist dongle のもの。chord は、ホストごとに 1 つの名前空間で id を
   割り当てるので、id を使い回すと ist のボタンが動く。`decode()` はほかの id を断る。
 - **USB の product string `Imprint Dongle` は契約である**: chord の `VKeyHIDSource` は、これで dongle を
   見つける。flash-dongle.sh / dongle.py（`scripts/usb_devices.py` の `DEVICES`）は、装置か image に firmware
@@ -499,9 +499,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   収まらなければ、CMake が止め、収まる pool の大きさを示す。CI と release の `prospector.uf2` は sprite も名前も
   持たないが、flash してもどちらも消えない。sprite room は flash の後も残り、その pack が起動時に
   再生される（zmk-vfx-beacon の README。2026-10-13 に、flash-dongle.sh で pin どおりの image を入れた後に
-  見た）。GIF は、dotfiles-private の `sprite-sender/` だけが名前を挙げる repo の sparse clone
-  である（`sender.json`、`clone.sh`。e-ehzy）。その repo も path も、ここに書かない。`shot` の PNG は
-  `~/.cache/zmk-canon/shots/` に置く（[assets/README.md](assets/README.md)）。`assets/` の ignore の規則は、
+  見た）。GIF は、ある repo の sparse clone で、その名前を挙げるのは、ユーザーの private の設定の repo の
+  `sprite-sender/` だけである（`sender.json`、`clone.sh`。e-ehzy）。その repo も path も、ここに書かない。
+  `shot` の PNG は `~/.cache/zmk-canon/shots/` に置く（[assets/README.md](assets/README.md)）。`assets/` の ignore の規則は、
   守りとして残す。
 - [assets/sprite-name.py](assets/sprite-name.py) が名前を出す。`<number>.gif` なら、name dictionary にあるその
   番号の katakana の名前を、HP bar が表示できるときに使い、できなければ英語の名前を省かずに使う（t-rq9h。name

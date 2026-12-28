@@ -5,9 +5,10 @@
 #
 # Identity is the firmware stamp (the USB manufacturer string names the build
 # target) or, for a dongle built before the stamp, its USB product string
-# (DEVICES). Never VID/PID: every ZMK device (the ist dongle of zmk-hid-host
-# too) carries ZMK's default 0x1D50/0x615E. Never a /dev/cu.usbmodem* name: it
-# is derived from the USB location (0x02112000 -> usbmodem211201).
+# (DEVICES). Never VID/PID: every ZMK device (the ist dongle of another
+# repository too) carries ZMK's default 0x1D50/0x615E. Never a
+# /dev/cu.usbmodem* name: it is derived from the USB location
+# (0x02112000 -> usbmodem211201).
 
 import glob
 import os

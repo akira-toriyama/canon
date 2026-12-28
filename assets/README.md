@@ -4,7 +4,7 @@ This directory holds only this README and `sprite-name.py`. The personal files
 for local builds stay off the repository:
 
 - The sprite GIFs for the Prospector Dongle are `<number>.gif` files in a sparse
-  clone that only the private dotfiles-private names, in `sprite-sender/`
+  clone that only the user's private settings repository names, in `sprite-sender/`
   (`clone.sh` makes the clones, and `sender.json` is the sprite sender's config:
   zmk-vfx-beacon's README, "The sprite sender"). The same absolute path holds from
   any checkout or worktree, and a reinstall of the Mac gets it back from
