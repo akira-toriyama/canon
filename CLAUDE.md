@@ -46,8 +46,8 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   （`test_*.py`）に装置は要らない: `python3 -m unittest discover -s scripts`（CI は `tools-test.yml` で、macOS
   の `/usr/bin/python3` と Ubuntu で動かす）。
 - `tests/keymap/`: keymap test（下の「ビルド」）。
-- [docs/recovery.md](docs/recovery.md): pairing の復旧と、新しい個体の立ち上げ。glossary からは glossary site も
-  build する（`glossary.yml`）ので、項目の形を保つ。[assets/README.md](assets/README.md): sprite のファイル。
+- [docs/recovery.md](docs/recovery.md): pairing の復旧と、新しい個体の立ち上げ。
+  [assets/README.md](assets/README.md): sprite のファイル。
   `keymap_drawer.config.yaml` は keymap-drawer の設定で、出力は `keymap-drawer/`。
 
 ## ビルド
@@ -534,7 +534,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
 - public な repo で、無料の Actions の時間を使う。PR の gate は、決定的な check だけにする。今あるのは、build、
   build-scope-test、keymap-test、tools-test、commit-lint、shellcheck、verify-eiji-sync、verify-vkey-sync、
   draw-keymap の `fail_on_error`。ほかに、actionlint、zizmor、repo-policy、picture-ban、review-gate、taplo、
-  textlint、glossary の build。有料の API を呼ぶ workflow は決して足さない。Claude の review は手元で行う。main
+  textlint。有料の API を呼ぶ workflow は決して足さない。Claude の review は手元で行う。main
   の ruleset が求めるのは、`lint / lint`、4 つの build すべて（prospector のものは 2026-10-04 から）、
   `picture-ban / picture-ban`（2026-11-08 から）、`review-gate / gate`、`repo-policy / repo-policy`。新しい
   build.yaml の target は、これに加える。

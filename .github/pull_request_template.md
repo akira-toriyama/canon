@@ -13,7 +13,7 @@ A single-commit PR squash-merges with the commit message as the title — keep t
 
 <!-- Keep what applies, delete the rest. -->
 
-- [ ] CI green: Build, commit-lint, actionlint, zizmor, repo-policy; and, when their files change, Keymap test, Tools, Build scope, ShellCheck, taplo, Verify eiji map sync, Verify vkey aliases sync, Draw keymap, Deploy glossary site
+- [ ] CI green: Build, commit-lint, actionlint, zizmor, repo-policy; and, when their files change, Keymap test, Tools, Build scope, ShellCheck, taplo, Verify eiji map sync, Verify vkey aliases sync, Draw keymap
 - [ ] Keymap, behavior, config or patch change: `./scripts/build-zmk.sh` builds (paste its closing `images:` and `revisions:` lines)
 - [ ] `config/eiji_macros.dtsi` changed: `python3 scripts/gen-eiji-drawer-map.py` re-run, `keymap_drawer.config.yaml` committed
 - [ ] `&vkey` ids in `config/imprint.keymap` changed: `python3 scripts/gen-vkey-aliases.py` re-run, `config/vkey-aliases.toml` committed
