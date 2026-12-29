@@ -673,4 +673,3 @@ hand.
 - A definition is 1–2 sentences; link to the config or source for behavior instead of restating it.
 - Where a term meets another repository ([chord](https://github.com/akira-toriyama/chord), [zmk-vfx-beacon](https://github.com/akira-toriyama/zmk-vfx-beacon), [zmk-vfx-lantern](https://github.com/akira-toriyama/zmk-vfx-lantern)), link to the meeting point.
 - A new term goes into this file in the PR that introduces it; rename a term in code, docs and this file in the same PR.
-- The glossary site builds from this file (`.github/workflows/glossary.yml` → akira-toriyama/glossary-site): one H1, H2 sections, H3 entries, wikilinks to H3 terms. Its renderer ends a list item at the line end, so a bullet stays on one line; it splits a `Don't call it:` line into aliases at every `,` and `、`, so a note inside an alias has no comma; and in an entry it reads a `#` after a space as a tag.
