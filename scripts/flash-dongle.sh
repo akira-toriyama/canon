@@ -186,7 +186,7 @@ latch_check() {
   case "$DEVICE" in
     prospector) say "LATCH ${device:-?} at ${time:-?}: ${why:-?}. The Prospector Dongle is the canary: a DONE here clears it" ;;
     *)
-      echo "refusing the $LABEL: the run on the ${device:-?} at ${time:-?} ended with ${why:-?}, and no run has ended in DONE since (latch $LATCH). That failure stranded a keyboard device in its bootloader six times in a row on 2026-10-19, typing nothing until replugged. Recovery: replug the stranded device, unplug the monitor's 4-port hub for 30 s or more and plug it back, then flash the Prospector Dongle; if that fails the same way, reboot the Mac (which cleared it each time it was tried) and flash the Prospector Dongle again. rm the latch to flash the $LABEL anyway." >&2
+      echo "refusing the $LABEL: the run on the ${device:-?} at ${time:-?} ended with ${why:-?}, and no run has ended in DONE since (latch $LATCH). That failure stranded a keyboard device in its bootloader six times in a row on 2026-10-19, typing nothing until replugged. Recovery: replug the stranded device, unplug the hub the devices hang off, downstream of the monitor, for 30 s or more and plug it back, then flash the Prospector Dongle; if that fails the same way, reboot the Mac (which cleared it each time it was tried) and flash the Prospector Dongle again. rm the latch to flash the $LABEL anyway." >&2
       exit 2 ;;
   esac
 }
@@ -314,7 +314,7 @@ case "$DEVICE" in
     CHECK="Check that the $LABEL types, and lights while USB powers it." ;;
   *) die "no flash messages for device $DEVICE" ;;
 esac
-LATCHED="The latch $LATCH now refuses the Imprint Dongle and the halves until a run ends in DONE. Recovery: replug the stranded device, unplug the monitor's 4-port hub for 30 s or more and plug it back (the state lies with that hub; this cleared it once on 2026-10-20 and not twice that afternoon), then flash the Prospector Dongle first (no keyboard); if that fails the same way, reboot the Mac (which cleared it each time it was tried) and flash the Prospector Dongle again; the keyboard devices after its DONE."
+LATCHED="The latch $LATCH now refuses the Imprint Dongle and the halves until a run ends in DONE. Recovery: replug the stranded device, unplug the hub the devices hang off, downstream of the monitor, for 30 s or more and plug it back (on the hub they hung off until 2027-01-02, this cleared it once on 2026-10-20 and not twice that afternoon), then flash the Prospector Dongle first (no keyboard); if that fails the same way, reboot the Mac (which cleared it each time it was tried) and flash the Prospector Dongle again; the keyboard devices after its DONE."
 latch_check
 
 if [ "$WAIT_S" -gt 0 ]; then
