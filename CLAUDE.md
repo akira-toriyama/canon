@@ -137,7 +137,7 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   挿し直すまで何も打てない（Imprint Dongle なら keyboard 全体が打てなくなり、ユーザーは指示を
   打つこともできない）。2026-10-19 には、6 回の run が続けてこの形で失敗した（Imprint Dongle と左の half が
   2 回ずつ、Prospector Dongle が 2 回。2 つのセッション）。その前に、LG のモニターのハブ（USB の location は
-  `0x0211x000`。dongle 2 つと half がつながる）が、3 回再列挙していた（18:25-19:04、KVM switch か）。
+  `0x0211x000`。dongle 2 つと half がつながっていた）が、3 回再列挙していた（18:25-19:04、KVM switch か）。
   同じ日のそれより前には、同じハブを通した 6 回の run が成功していた。
   `/usr/bin/log show --info --debug --predicate 'sender == "IOUSBMassStorageDriver"'`（zsh の builtin の `log`
   は何も出さない）では、bootloader の最初の WRITE が、bulk OUT endpoint 0x03 で `0xe00002ed`（応答なし）
@@ -145,9 +145,9 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   bootloader は driver なしで再列挙した。READ と CDC port は動き続けた。Chrome の user client は原因ではなかった
   （その open は、成功する run の間も同じ形で失敗する）。Mac の再起動で直った（23:32。Prospector Dongle は、
   23:36 に log に WRITE の timeout なしで成功し、続いて Imprint Dongle も、同じハブを通して成功した）。**この
-  状態は、モニターのハブの下流にある 4 port のハブ（`0x1a40/0101`、single-TT のハブ、`bDeviceProtocol` 1。canon
-  の装置はすべて、ここに 12 Mbps でつながる。2026-10-21 までは `0x02110000`、それからは `0x02120000` にある、
-  t-skdt）のところにある。ハブの中か、Mac のハブの扱いかは、測っていない。そのハブをモニターから抜いて
+  状態が起きたのは、2027-01-02 まで canon の装置がすべて 12 Mbps でつながっていた 4 port のハブ（モニターのハブの
+  下流。`0x1a40/0101`、single-TT のハブ、`bDeviceProtocol` 1。2026-10-21 までは `0x02110000`、それからは
+  `0x02120000`、t-skdt）のところである。ハブの中か、Mac のハブの扱いかは、測っていない。そのハブをモニターから抜いて
   挿し直すと、1 度は直った。Mac の再起動は、試した 4 回とも効いた（2026-10-19、10-20、10-21、t-skdt。
   2026-11-16、t-xe2q）**（2026-10-20、t-v31c）。ほかにも 3 回の run が、09:26-09:49 に port 4 で同じ形で
   失敗していた。モニターのハブが 09:12-09:16 に再接続した後だった。前の晩の失敗は port 1 と 3 で、どちらもほかの
@@ -165,10 +165,15 @@ Claude Code 用のメモ: 何が壊れるかと、装置の build・flash・読�
   Prospector Dongle の run が 2 回失敗した。15:05 は、copy の前にボリュームが消えた。15:10 は、copy を始めて
   3 秒で消え、30 秒以内に port が戻らず、log には 5 回のリセットと driver の終了があった。その間にハブを
   挿し直したかは、記録に無い。再起動の後は、dongle を 2 つとも flash できた（15:36、15:38。t-xe2q）。復旧:
-  取り残された装置を挿し直し、4 port のハブをモニターの側で 30 秒以上抜いてから挿し直し、Prospector Dongle の
-  run を 1 回行う。同じ形で失敗したら、Mac を再起動し、もう一度 Prospector Dongle の run を行う。その後に、
-  keyboard の装置を flash する。装置は、そのハブにつないだままにする（外付けドライブは Mac 本体の port に、
-  Imprint の装置はモニターにつなぐ。この配置は決まっている）。
+  取り残された装置を挿し直し、装置がつながるハブ（`0x02120000`）をモニターの側で 30 秒以上抜いてから挿し直し、
+  Prospector Dongle の run を 1 回行う。同じ形で失敗したら、Mac を再起動し、もう一度 Prospector Dongle の run を
+  行う。その後に、keyboard の装置を flash する。装置は、モニターの下流のハブにつないだままにする（外付けドライブは
+  Mac 本体の port につなぐ）。
+- **日常で使う装置 4 台は、モニターの下流にある `0x2109/0x2822` のハブ（`bDeviceProtocol` 2）につながる**
+  （2027-01-02 から、t-gdn2）。`0x02120000` のハブに右の half と Prospector Dongle が、その port 4 にある同じ型の
+  ハブ（`0x02124000`）に左の half と Imprint Dongle がつながる。どれも 12 Mbps。同じ日に、挿し替えなしで 4 台を 1 回
+  ずつ続けて flash し、どれも `DONE` で終わった。上の失敗は、このハブではまだ起きていない。起きたときに、ハブを
+  抜いて挿し直せば直るかは、測っていない。
 - **test では、sprite sender の `daily` を `--dry-run` なしで動かさず、`send` も決して動かさない**: この Mac の
   build は、scratch の写しでの素の `swift build` も含めて、BLE で本物の Prospector Dongle に届く。sprite room
   は、上書きしたものの写しを持たない。挿し直しても flash しても、元に戻らない（2026-11-05、e-ehzy: review の
